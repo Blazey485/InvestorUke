@@ -2305,6 +2305,21 @@
 		}
 		el.overviewVismaWarningText.textContent = `Den importerte timeplanen er fra ${weekRangeText(state.vismaWeek)}. Nå er det uke ${isoWeekNumber(new Date())}.`;
 		el.overviewVismaWarning.hidden = false;
+
+		// Set up "Behold denne uken" button
+		el.overviewVismaKeep.onclick = () => {
+			state.vismaDismissed = L.currentMondayISO(new Date());
+			saveState();
+			el.overviewVismaWarning.hidden = true;
+			toast("Ok, vi spør ikke igjen denne uken.");
+		};
+
+		// Set up "Importer ny" button - open file picker directly
+		el.overviewVismaImport.onclick = () => {
+			showView("school");
+			const input = $("#visma-file");
+			if (input) input.click();
+		};
 	}
 
 	/* ------------------------------------------------------------------ */
