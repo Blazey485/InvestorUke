@@ -738,6 +738,116 @@
 			};
 		}
 
+		/* Visma-timeplan (.json): én uke med timer, lest om til skoleøkter.
+		   Returnerer { entries, error }. Etterfølgende timer med samme navn
+		   som henger sammen (f.eks. 08:15–09:00 og 09:00–09:45) slås sammen. */
+		function parseVismaDate(value) {
+			const text = String(value || "").trim();
+			let match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+			let y;
+			let m;
+			let d;
+			if (match) {
+				[, d, m, y] = match;
+			} else {
+				match = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+				if (!match) return null;
+				[, y, m, d] = match;
+			}
+			const date = new Date(Date.UTC(+y, +m - 1, +d));
+			if (
+				date.getUTCFullYear() !== +y ||
+				date.getUTCMonth() !== +m - 1 ||
+				date.getUTCDate() !== +d
+			) {
+				return null;
+			}
+			return (date.getUTCDay() + 6) % 7; /* 0 = mandag */
+		}
+
+		function vismaTitle(item) {
+			const candidates = [item.subject, item.label];
+			for (const value of candidates) {
+				const text = String(value || "").trim();
+				/* Gruppekoder som "2IMIT/ITK2003" er ikke gode navn. */
+				if (text && !text.includes("/")) return text.slice(0, 40);
+			}
+			return (
+				String(
+					item.subject || item.label || item.subjectCode || ""
+				)
+					.trim()
+					.slice(0, 40) || "Time"
+			);
+		}
+
+		function parseVismaTimetable(text) {
+			let data;
+			try {
+				data = JSON.parse(text);
+			} catch (error) {
+				return {
+					entries: [],
+					error: "Filen er ikke gyldig JSON."
+				};
+			}
+			if (!data || !Array.isArray(data.timetableItems)) {
+				return {
+					entries: [],
+					error:
+						"Dette ser ikke ut som en Visma-timeplan (fant ikke «timetableItems»)."
+				};
+			}
+
+			const slots = [];
+			data.timetableItems.forEach((item) => {
+				if (!item || typeof item !== "object") return;
+				if (/CANCEL/i.test(String(item.type || ""))) return;
+				const day = parseVismaDate(item.date);
+				if (day === null || day > 4) return; /* mandag–fredag */
+				const start = String(item.startTime || "");
+				const end = String(item.endTime || "");
+				if (validateEntry({ day, start, end })) return;
+				slots.push({
+					title: vismaTitle(item),
+					day,
+					start,
+					end,
+					color: normalizeHexColor(item.colour)
+				});
+			});
+
+			slots.sort(
+				(a, b) =>
+					a.day - b.day ||
+					toMinutes(a.start) - toMinutes(b.start)
+			);
+
+			const entries = [];
+			slots.forEach((slot) => {
+				const last = entries[entries.length - 1];
+				if (
+					last &&
+					last.day === slot.day &&
+					last.title.toLowerCase() === slot.title.toLowerCase() &&
+					toMinutes(slot.start) <= toMinutes(last.end)
+				) {
+					if (toMinutes(slot.end) > toMinutes(last.end))
+						last.end = slot.end;
+					return;
+				}
+				entries.push({ ...slot });
+			});
+
+			if (!entries.length) {
+				return {
+					entries,
+					error: "Fant ingen timer mandag–fredag i filen."
+				};
+			}
+			return { entries, error: null };
+		}
+
 		return {
 			DAYS,
 			MINUTES_PER_DAY,
@@ -762,6 +872,7 @@
 			rulesForAge,
 			dailyLimitFor,
 			validateEntry,
+			parseVismaTimetable,
 			evaluate,
 			demoState
 		};

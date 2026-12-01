@@ -207,7 +207,11 @@
 			day,
 			start,
 			end,
-			color: L.normalizeHexColor(raw.color) || fallbackColor
+			color:
+				L.normalizeHexColor(raw.color) || fallbackColor,
+			...(maxDay === 4 && raw.locked === true
+				? { locked: true }
+				: {})
 		};
 	}
 
@@ -669,16 +673,12 @@
         </div>
         <span class="entry-duration">${L.formatDuration(duration)}</span>
         <div class="entry-actions">
-          <button class="icon-btn" type="button" data-action="edit-${type}" data-id="${escapeAttr(
-						entry.id
-					)}" aria-label="Rediger ${escapeAttr(title)}, ${typeLabel} på ${dayName}" title="Rediger">
-            ${icon("pencil")}
-          </button>
-          <button class="icon-btn danger" type="button" data-action="delete-${type}" data-id="${escapeAttr(
-						entry.id
-					)}" aria-label="Fjern ${escapeAttr(title)}, ${typeLabel} på ${dayName}" title="Fjern">
-            ${icon("trash")}
-          </button>
+          ${
+						entry.locked
+							? `<span class="entry-lock" title="Låst – importert fra Visma" aria-label="Låst, importert fra Visma">${icon("lock")}</span>`
+							: `<button class="icon-btn" type="button" data-action="edit-${type}" data-id="${escapeAttr(entry.id)}" aria-label="Rediger ${escapeAttr(title)}, ${typeLabel} på ${dayName}" title="Rediger">${icon("pencil")}</button>
+          <button class="icon-btn danger" type="button" data-action="delete-${type}" data-id="${escapeAttr(entry.id)}" aria-label="Fjern ${escapeAttr(title)}, ${typeLabel} på ${dayName}" title="Fjern">${icon("trash")}</button>`
+					}
         </div>
       </div>
     `;
@@ -697,6 +697,45 @@
 				}</p>
       </div>
     `;
+	}
+
+	/* Rader for én dag. På skolesiden vises tomrom mellom timer som «Pause». */
+	function rowsWithBreaks(dayEntries, type) {
+		if (type !== "school") {
+			return dayEntries
+				.map((entry) => entryRow(entry, type))
+				.join("");
+		}
+		let html = "";
+		let coveredUntil = null;
+		dayEntries.forEach((entry) => {
+			const start = L.toMinutes(entry.start);
+			const end = L.toMinutes(entry.end);
+			if (coveredUntil !== null && start > coveredUntil) {
+				html += `
+      <div class="break-row">
+        <span class="break-label">Pause</span>
+        <span class="entry-time">${L.fromMinutes(coveredUntil)}–${L.fromMinutes(start)}</span>
+        <span class="entry-duration">${L.formatDuration(start - coveredUntil)}</span>
+      </div>`;
+			}
+			html += entryRow(entry, type);
+			coveredUntil =
+				coveredUntil === null
+					? end
+					: Math.max(coveredUntil, end);
+		});
+		return html;
+	}
+
+	function schoolDayRange(dayEntries) {
+		const starts = dayEntries.map((entry) =>
+			L.toMinutes(entry.start)
+		);
+		const ends = dayEntries.map((entry) =>
+			L.toMinutes(entry.end)
+		);
+		return `${L.fromMinutes(Math.min(...starts))}–${L.fromMinutes(Math.max(...ends))}`;
 	}
 
 	function renderEntryList(type) {
@@ -739,10 +778,10 @@
 			html += `
         <div class="day-group">
           <div class="day-group-head">
-            <h3>${DAYS[day].long}</h3>
+            <h3>${DAYS[day].long}${type === "school" ? ` <span class="day-range">· ${schoolDayRange(dayEntries)}</span>` : ""}</h3>
             <span class="day-total${over ? " is-over" : ""}">${totalLabel}</span>
           </div>
-          ${dayEntries.map((entry) => entryRow(entry, type)).join("")}
+          ${rowsWithBreaks(dayEntries, type)}
         </div>
       `;
 		}
@@ -759,6 +798,7 @@
 		).size;
 		const count = state.school.length;
 
+		updateVismaControls();
 		el.schoolTotal.textContent = L.formatDuration(total);
 		el.schoolSummary.textContent = count
 			? `${count} ${plural(count, "time", "timer")} · ${dayCount} ${plural(
@@ -778,7 +818,8 @@
 				/* 3–9 som første siffer betyr 03–09 */
 				digits = d > "2" ? `0${d}` : d;
 			} else if (digits.length === 1) {
-				if (digits === "2" && d > "3") continue; /* maks 23 */
+				if (digits === "2" && d > "3")
+					continue; /* maks 23 */
 				digits += d;
 			} else if (digits.length === 2) {
 				if (d > "5") continue; /* minutter maks 59 */
@@ -818,105 +859,7 @@
 		});
 	}
 
-	/* ---------- Import fra Visma (.ics) ---------- */
-	function parseIcsDate(value, params) {
-		const match = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?$/.exec(
-			value.trim()
-		);
-		if (!match || /VALUE=DATE(?!-)/.test(params)) return null;
-		const [, y, mo, d, h, mi, s, z] = match;
-		if (z) {
-			return new Date(
-				Date.UTC(+y, +mo - 1, +d, +h, +mi, +(s || 0))
-			);
-		}
-		/* Uten Z (eller med TZID) bruker vi klokkeslettet slik det står. */
-		return new Date(+y, +mo - 1, +d, +h, +mi, +(s || 0));
-	}
-
-	function parseIcsTimetable(text) {
-		const lines = text
-			.replace(/\r\n?/g, "\n")
-			.replace(/\n[ \t]/g, "")
-			.split("\n");
-		const events = [];
-		let current = null;
-		lines.forEach((line) => {
-			if (line === "BEGIN:VEVENT") {
-				current = {};
-				return;
-			}
-			if (line === "END:VEVENT") {
-				if (current) events.push(current);
-				current = null;
-				return;
-			}
-			if (!current) return;
-			const idx = line.indexOf(":");
-			if (idx < 0) return;
-			const params = line.slice(0, idx).toUpperCase();
-			const name = params.split(";")[0];
-			const value = line.slice(idx + 1);
-			if (name === "SUMMARY") {
-				current.title = value
-					.replace(/\\n/gi, " ")
-					.replace(/\\([,;\\])/g, "$1")
-					.trim();
-			} else if (name === "DTSTART") {
-				current.start = parseIcsDate(value, params);
-			} else if (name === "DTEND") {
-				current.end = parseIcsDate(value, params);
-			}
-		});
-
-		const byWeek = new Map();
-		events.forEach((ev) => {
-			if (!ev.start || !ev.end) return;
-			const s = ev.start;
-			const e = ev.end;
-			if (s.toDateString() !== e.toDateString()) return;
-			const day = (s.getDay() + 6) % 7;
-			if (day > 4) return; /* skole er mandag–fredag */
-			const start = L.fromMinutes(
-				s.getHours() * 60 + s.getMinutes()
-			);
-			const end = L.fromMinutes(
-				e.getHours() * 60 + e.getMinutes()
-			);
-			if (L.validateEntry({ day, start, end })) return;
-			const week = new Date(
-				s.getFullYear(),
-				s.getMonth(),
-				s.getDate() - day
-			).getTime();
-			const title = (ev.title || "Time").slice(0, 40);
-			if (!byWeek.has(week)) byWeek.set(week, new Map());
-			byWeek
-				.get(week)
-				.set(`${day}|${start}|${end}|${title}`, {
-					title,
-					day,
-					start,
-					end
-				});
-		});
-
-		/* Timeplanen modellerer én vanlig uke: bruk uka med flest timer. */
-		let best = null;
-		let bestWeek = Infinity;
-		byWeek.forEach((slots, week) => {
-			if (
-				!best ||
-				slots.size > best.size ||
-				(slots.size === best.size && week < bestWeek)
-			) {
-				best = slots;
-				bestWeek = week;
-			}
-		});
-		return best ? Array.from(best.values()) : [];
-	}
-
+	/* ---------- Import fra Visma (.json) – importerte timer er låst ---------- */
 	function showVismaError(message) {
 		const box = $("#visma-error");
 		if (!box) return;
@@ -924,89 +867,101 @@
 		box.hidden = !message;
 	}
 
-	function importVismaSlots(slots) {
-		const colors = new Map();
-		const exists = (slot) =>
-			state.school.some(
-				(item) =>
-					Number(item.day) === slot.day &&
-					item.start === slot.start &&
-					item.end === slot.end &&
-					String(item.title).toLowerCase() ===
-						slot.title.toLowerCase()
+	function updateVismaControls() {
+		const clear = $("#visma-clear");
+		if (clear)
+			clear.hidden = !state.school.some(
+				(item) => item.locked
 			);
-		let added = 0;
-		slots.forEach((slot) => {
-			if (exists(slot)) return;
-			const key = slot.title.toLowerCase();
-			if (!colors.has(key)) {
-				colors.set(
-					key,
-					COLOR_PALETTE[colors.size % COLOR_PALETTE.length]
-						.value
-				);
-			}
+	}
+
+	function importVismaEntries(entries) {
+		/* Ny import erstatter forrige import; egne timer beholdes. */
+		state.school = state.school.filter(
+			(item) => !item.locked
+		);
+		entries.forEach((entry, index) => {
 			state.school.push({
 				id: makeId(),
-				title: slot.title,
-				day: slot.day,
-				start: slot.start,
-				end: slot.end,
-				color: colors.get(key)
+				title: entry.title,
+				day: entry.day,
+				start: entry.start,
+				end: entry.end,
+				color:
+					entry.color ||
+					COLOR_PALETTE[index % COLOR_PALETTE.length].value,
+				locked: true
 			});
-			added += 1;
 		});
-		if (added === 0) {
-			showVismaError(
-				"Alle timene i filen er allerede lagt til."
-			);
-			return;
-		}
+		editing.school = null;
+		resetSchoolForm();
 		saveState();
 		renderAll();
+		const count = entries.length;
 		toast(
-			added === 1
-				? "1 time importert fra Visma."
-				: `${added} timer importert fra Visma.`
+			`${count} ${plural(count, "time", "timer")} importert fra Visma. De er låst.`
 		);
+	}
+
+	function clearVismaImport() {
+		const count = state.school.filter(
+			(item) => item.locked
+		).length;
+		if (!count) return;
+		if (
+			!window.confirm(
+				`Fjerne alle ${count} importerte timer fra Visma?`
+			)
+		)
+			return;
+		state.school = state.school.filter(
+			(item) => !item.locked
+		);
+		saveState();
+		renderAll();
+		toast("Den importerte timeplanen er fjernet.");
 	}
 
 	function setupVismaImport() {
 		const button = $("#visma-import");
 		const fileInput = $("#visma-file");
+		const clear = $("#visma-clear");
 		if (!button || !fileInput) return;
 		button.addEventListener("click", () => {
 			showVismaError("");
 			fileInput.click();
 		});
+		if (clear)
+			clear.addEventListener("click", clearVismaImport);
 		fileInput.addEventListener("change", () => {
 			const file = fileInput.files && fileInput.files[0];
 			fileInput.value = "";
 			if (!file) return;
+			if (!/\.json$/i.test(file.name)) {
+				showVismaError(
+					"Velg en .json-fil med timeplanen fra Visma."
+				);
+				return;
+			}
 			if (file.size > 5 * 1024 * 1024) {
-				showVismaError("Filen er for stor. Velg en .ics-fil med timeplanen din.");
+				showVismaError("Filen er for stor.");
 				return;
 			}
 			const reader = new FileReader();
 			reader.onerror = () =>
-				showVismaError("Kunne ikke lese filen. Prøv igjen.");
+				showVismaError(
+					"Kunne ikke lese filen. Prøv igjen."
+				);
 			reader.onload = () => {
-				const text = String(reader.result || "");
-				if (!text.includes("BEGIN:VEVENT")) {
-					showVismaError(
-						"Dette ser ikke ut som en kalenderfil (.ics). Last ned timeplanen som .ics og prøv igjen."
-					);
-					return;
-				}
-				const slots = parseIcsTimetable(text);
-				if (slots.length === 0) {
-					showVismaError(
-						"Fant ingen timer mandag–fredag i filen."
-					);
+				const result = L.parseVismaTimetable(
+					String(reader.result || "")
+				);
+				if (result.error) {
+					showVismaError(result.error);
 					return;
 				}
 				showVismaError("");
-				importVismaSlots(slots);
+				importVismaEntries(result.entries);
 			};
 			reader.readAsText(file);
 		});
@@ -1070,7 +1025,7 @@
 		const entry = state.school.find(
 			(item) => item.id === id
 		);
-		if (!entry) return;
+		if (!entry || entry.locked) return;
 
 		editing.school = id;
 		el.schoolTitle.value = entry.title;
@@ -1277,7 +1232,7 @@
 	function deleteEntry(type, id) {
 		const entries = state[type];
 		const entry = entries.find((item) => item.id === id);
-		if (!entry) return;
+		if (!entry || entry.locked) return;
 
 		const title =
 			entry.title || (type === "school" ? "Time" : "Jobb");
@@ -1625,11 +1580,15 @@
 					const ink = L.readableInk(background);
 					const label = `${day.long} · ${typeLabel} · ${title} · ${L.fromMinutes(
 						item.start
-					)}–${L.fromMinutes(item.end)}. Dra for å flytte, eller dra i kanten for å endre lengde.`;
+					)}–${L.fromMinutes(item.end)}.${
+						item.locked
+							? " Låst, importert fra Visma."
+							: " Dra for å flytte, eller dra i kanten for å endre lengde."
+					}`;
 
 					return `
             <div
-              class="cal-block block-${item.type}${tiny ? " is-tiny" : ""}"
+              class="cal-block block-${item.type}${tiny ? " is-tiny" : ""}${item.locked ? " is-locked" : ""}"
               style="top:${top}px;height:${blockHeight}px;--entry-color:${color};--entry-bg:${background};--entry-border:${border};--entry-ink:${ink}"
               role="group"
               aria-label="${escapeAttr(label)}"
@@ -1704,7 +1663,8 @@
 		const block = event.target.closest(
 			".cal-block[data-id]"
 		);
-		if (!block) return;
+		if (!block || block.classList.contains("is-locked"))
+			return;
 		const mode = getBlockEdgeMode(block, event.clientY);
 		block.style.cursor =
 			mode === "move" ? "grab" : "ns-resize";
@@ -1792,7 +1752,7 @@
 		const interval = entry
 			? L.entryToInterval(entry)
 			: null;
-		if (!entry || !interval) return;
+		if (!entry || !interval || entry.locked) return;
 
 		clearCalendarDrag();
 
