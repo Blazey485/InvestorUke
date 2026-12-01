@@ -328,9 +328,9 @@
 									type="number"
 									inputmode="numeric"
 									min="13"
-									max="99"
+									max="67"
 									step="1"
-									placeholder="14"
+									placeholder="15"
 									autocomplete="off"
 									aria-describedby="age-preview"
 								/>
@@ -625,9 +625,15 @@
 									<label for="school-start">Starter</label>
 									<input
 										id="school-start"
-										type="time"
-										value="08:30"
-										step="300"
+										type="text"
+										value="08:15"
+										class="time-input"
+										inputmode="numeric"
+										autocomplete="off"
+										maxlength="5"
+										placeholder="TT:MM"
+										pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+										title="24-timers format, for eksempel 08:30 eller 16:00"
 										required
 									/>
 								</div>
@@ -635,9 +641,15 @@
 									<label for="school-end">Slutter</label>
 									<input
 										id="school-end"
-										type="time"
-										value="14:00"
-										step="300"
+										type="text"
+										value="15:30"
+										class="time-input"
+										inputmode="numeric"
+										autocomplete="off"
+										maxlength="5"
+										placeholder="TT:MM"
+										pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+										title="24-timers format, for eksempel 08:30 eller 16:00"
 										required
 									/>
 								</div>
@@ -664,7 +676,6 @@
 											value="#2563eb"
 											aria-label="Egendefinert farge for denne økten"
 										/>
-										<span>Egendefinert</span>
 									</label>
 								</div>
 							</fieldset>
@@ -837,9 +848,15 @@
 									<label for="work-start">Starter</label>
 									<input
 										id="work-start"
-										type="time"
+										type="text"
 										value="16:00"
-										step="300"
+										class="time-input"
+										inputmode="numeric"
+										autocomplete="off"
+										maxlength="5"
+										placeholder="TT:MM"
+										pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+										title="24-timers format, for eksempel 08:30 eller 16:00"
 										required
 									/>
 								</div>
@@ -847,9 +864,15 @@
 									<label for="work-end">Slutter</label>
 									<input
 										id="work-end"
-										type="time"
+										type="text"
 										value="18:00"
-										step="300"
+										class="time-input"
+										inputmode="numeric"
+										autocomplete="off"
+										maxlength="5"
+										placeholder="TT:MM"
+										pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+										title="24-timers format, for eksempel 08:30 eller 16:00"
 										required
 									/>
 								</div>

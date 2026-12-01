@@ -770,6 +770,38 @@
 		el.schoolList.innerHTML = renderEntryList("school");
 	}
 
+	/* 24-timers tidsfelt: tekstfelt som godtar HH:MM uavhengig av nettleserens språk/region */
+	function setupTimeInputs() {
+		$$(".time-input").forEach((input) => {
+			input.addEventListener("input", () => {
+				const digits = input.value
+					.replace(/\D/g, "")
+					.slice(0, 4);
+				input.value =
+					digits.length > 2
+						? `${digits.slice(0, 2)}:${digits.slice(2)}`
+						: digits;
+			});
+			input.addEventListener("blur", () => {
+				const digits = input.value.replace(/\D/g, "");
+				if (!digits) return;
+				let hours;
+				let minutes;
+				if (digits.length <= 2) {
+					hours = digits;
+					minutes = "00";
+				} else if (digits.length === 3) {
+					hours = digits.slice(0, 1);
+					minutes = digits.slice(1);
+				} else {
+					hours = digits.slice(0, 2);
+					minutes = digits.slice(2, 4);
+				}
+				input.value = `${hours.padStart(2, "0")}:${minutes}`;
+			});
+		});
+	}
+
 	function handleSchoolSubmit(event) {
 		event.preventDefault();
 
@@ -2078,6 +2110,8 @@
 		el.schoolSkip.addEventListener("click", () =>
 			showView("work")
 		);
+
+		setupTimeInputs();
 
 		/* Jobbskjema */
 		el.workForm.addEventListener(

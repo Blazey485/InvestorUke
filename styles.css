@@ -1140,7 +1140,6 @@ form label {
 }
 
 input[type="text"],
-input[type="time"],
 input[type="number"],
 select {
   width: 100%;
@@ -1155,13 +1154,8 @@ select {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-input[type="time"] {
+.time-input {
   font-variant-numeric: tabular-nums;
-}
-
-input[type="time"]::-webkit-calendar-picker-indicator {
-  opacity: 0.55;
-  cursor: pointer;
 }
 
 select {
