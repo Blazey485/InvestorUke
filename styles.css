@@ -2611,3 +2611,21 @@ body.is-calendar-dragging {
     overflow: visible;
   }
 }
+
+/* Import fra Visma */
+.import-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 18px;
+}
+
+.import-hint {
+  color: var(--muted, #667085);
+  font-size: 13px;
+}
+
+#visma-error {
+  max-width: 520px;
+}

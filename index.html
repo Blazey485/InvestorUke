@@ -140,6 +140,12 @@
 				<path d="M10 11v6M14 11v6"></path>
 			</symbol>
 			<symbol
+				id="i-upload"
+				viewBox="0 0 24 24"
+			>
+				<path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path>
+			</symbol>
+			<symbol
 				id="i-plus"
 				viewBox="0 0 24 24"
 			>
@@ -566,6 +572,38 @@
 						Legg til hver økt fra mandag til fredag, og velg
 						en farge så den skiller seg ut i uken din.
 					</p>
+					<div class="import-row">
+						<button
+							id="visma-import"
+							class="btn btn-secondary"
+							type="button"
+							title="Last opp timeplanen din som .ics-fil"
+						>
+							<svg
+								class="icon"
+								viewBox="0 0 24 24"
+								aria-hidden="true"
+							>
+								<use href="#i-upload"></use>
+							</svg>
+							Importer fra Visma
+						</button>
+						<span class="import-hint">
+							Last opp timeplanen som .ics-fil
+						</span>
+						<input
+							id="visma-file"
+							type="file"
+							accept=".ics,text/calendar"
+							hidden
+						/>
+					</div>
+					<p
+						id="visma-error"
+						class="form-error"
+						role="alert"
+						hidden
+					></p>
 				</div>
 
 				<div class="workspace">
@@ -627,13 +665,7 @@
 										id="school-start"
 										type="text"
 										value="08:15"
-										class="time-input"
-										inputmode="numeric"
-										autocomplete="off"
-										maxlength="5"
-										placeholder="TT:MM"
-										pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
-										title="24-timers format, for eksempel 08:30 eller 16:00"
+										class="time-input" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="TT:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" title="24-timers format, for eksempel 08:30 eller 16:00"
 										required
 									/>
 								</div>
@@ -643,13 +675,7 @@
 										id="school-end"
 										type="text"
 										value="15:30"
-										class="time-input"
-										inputmode="numeric"
-										autocomplete="off"
-										maxlength="5"
-										placeholder="TT:MM"
-										pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
-										title="24-timers format, for eksempel 08:30 eller 16:00"
+										class="time-input" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="TT:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" title="24-timers format, for eksempel 08:30 eller 16:00"
 										required
 									/>
 								</div>
@@ -850,13 +876,7 @@
 										id="work-start"
 										type="text"
 										value="16:00"
-										class="time-input"
-										inputmode="numeric"
-										autocomplete="off"
-										maxlength="5"
-										placeholder="TT:MM"
-										pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
-										title="24-timers format, for eksempel 08:30 eller 16:00"
+										class="time-input" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="TT:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" title="24-timers format, for eksempel 08:30 eller 16:00"
 										required
 									/>
 								</div>
@@ -866,13 +886,7 @@
 										id="work-end"
 										type="text"
 										value="18:00"
-										class="time-input"
-										inputmode="numeric"
-										autocomplete="off"
-										maxlength="5"
-										placeholder="TT:MM"
-										pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
-										title="24-timers format, for eksempel 08:30 eller 16:00"
+										class="time-input" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="TT:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" title="24-timers format, for eksempel 08:30 eller 16:00"
 										required
 									/>
 								</div>

@@ -770,17 +770,33 @@
 		el.schoolList.innerHTML = renderEntryList("school");
 	}
 
+	/* Slipper bare gjennom sifre som gir et gyldig klokkeslett (maks 23:59). */
+	function sanitizeTimeTyping(raw) {
+		let digits = "";
+		for (const d of String(raw).replace(/\D/g, "")) {
+			if (digits.length === 0) {
+				/* 3–9 som første siffer betyr 03–09 */
+				digits = d > "2" ? `0${d}` : d;
+			} else if (digits.length === 1) {
+				if (digits === "2" && d > "3") continue; /* maks 23 */
+				digits += d;
+			} else if (digits.length === 2) {
+				if (d > "5") continue; /* minutter maks 59 */
+				digits += d;
+			} else if (digits.length === 3) {
+				digits += d;
+			}
+		}
+		return digits.length > 2
+			? `${digits.slice(0, 2)}:${digits.slice(2)}`
+			: digits;
+	}
+
 	/* 24-timers tidsfelt: tekstfelt som godtar HH:MM uavhengig av nettleserens språk/region */
 	function setupTimeInputs() {
 		$$(".time-input").forEach((input) => {
 			input.addEventListener("input", () => {
-				const digits = input.value
-					.replace(/\D/g, "")
-					.slice(0, 4);
-				input.value =
-					digits.length > 2
-						? `${digits.slice(0, 2)}:${digits.slice(2)}`
-						: digits;
+				input.value = sanitizeTimeTyping(input.value);
 			});
 			input.addEventListener("blur", () => {
 				const digits = input.value.replace(/\D/g, "");
@@ -799,6 +815,200 @@
 				}
 				input.value = `${hours.padStart(2, "0")}:${minutes}`;
 			});
+		});
+	}
+
+	/* ---------- Import fra Visma (.ics) ---------- */
+	function parseIcsDate(value, params) {
+		const match = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?$/.exec(
+			value.trim()
+		);
+		if (!match || /VALUE=DATE(?!-)/.test(params)) return null;
+		const [, y, mo, d, h, mi, s, z] = match;
+		if (z) {
+			return new Date(
+				Date.UTC(+y, +mo - 1, +d, +h, +mi, +(s || 0))
+			);
+		}
+		/* Uten Z (eller med TZID) bruker vi klokkeslettet slik det står. */
+		return new Date(+y, +mo - 1, +d, +h, +mi, +(s || 0));
+	}
+
+	function parseIcsTimetable(text) {
+		const lines = text
+			.replace(/\r\n?/g, "\n")
+			.replace(/\n[ \t]/g, "")
+			.split("\n");
+		const events = [];
+		let current = null;
+		lines.forEach((line) => {
+			if (line === "BEGIN:VEVENT") {
+				current = {};
+				return;
+			}
+			if (line === "END:VEVENT") {
+				if (current) events.push(current);
+				current = null;
+				return;
+			}
+			if (!current) return;
+			const idx = line.indexOf(":");
+			if (idx < 0) return;
+			const params = line.slice(0, idx).toUpperCase();
+			const name = params.split(";")[0];
+			const value = line.slice(idx + 1);
+			if (name === "SUMMARY") {
+				current.title = value
+					.replace(/\\n/gi, " ")
+					.replace(/\\([,;\\])/g, "$1")
+					.trim();
+			} else if (name === "DTSTART") {
+				current.start = parseIcsDate(value, params);
+			} else if (name === "DTEND") {
+				current.end = parseIcsDate(value, params);
+			}
+		});
+
+		const byWeek = new Map();
+		events.forEach((ev) => {
+			if (!ev.start || !ev.end) return;
+			const s = ev.start;
+			const e = ev.end;
+			if (s.toDateString() !== e.toDateString()) return;
+			const day = (s.getDay() + 6) % 7;
+			if (day > 4) return; /* skole er mandag–fredag */
+			const start = L.fromMinutes(
+				s.getHours() * 60 + s.getMinutes()
+			);
+			const end = L.fromMinutes(
+				e.getHours() * 60 + e.getMinutes()
+			);
+			if (L.validateEntry({ day, start, end })) return;
+			const week = new Date(
+				s.getFullYear(),
+				s.getMonth(),
+				s.getDate() - day
+			).getTime();
+			const title = (ev.title || "Time").slice(0, 40);
+			if (!byWeek.has(week)) byWeek.set(week, new Map());
+			byWeek
+				.get(week)
+				.set(`${day}|${start}|${end}|${title}`, {
+					title,
+					day,
+					start,
+					end
+				});
+		});
+
+		/* Timeplanen modellerer én vanlig uke: bruk uka med flest timer. */
+		let best = null;
+		let bestWeek = Infinity;
+		byWeek.forEach((slots, week) => {
+			if (
+				!best ||
+				slots.size > best.size ||
+				(slots.size === best.size && week < bestWeek)
+			) {
+				best = slots;
+				bestWeek = week;
+			}
+		});
+		return best ? Array.from(best.values()) : [];
+	}
+
+	function showVismaError(message) {
+		const box = $("#visma-error");
+		if (!box) return;
+		box.textContent = message || "";
+		box.hidden = !message;
+	}
+
+	function importVismaSlots(slots) {
+		const colors = new Map();
+		const exists = (slot) =>
+			state.school.some(
+				(item) =>
+					Number(item.day) === slot.day &&
+					item.start === slot.start &&
+					item.end === slot.end &&
+					String(item.title).toLowerCase() ===
+						slot.title.toLowerCase()
+			);
+		let added = 0;
+		slots.forEach((slot) => {
+			if (exists(slot)) return;
+			const key = slot.title.toLowerCase();
+			if (!colors.has(key)) {
+				colors.set(
+					key,
+					COLOR_PALETTE[colors.size % COLOR_PALETTE.length]
+						.value
+				);
+			}
+			state.school.push({
+				id: makeId(),
+				title: slot.title,
+				day: slot.day,
+				start: slot.start,
+				end: slot.end,
+				color: colors.get(key)
+			});
+			added += 1;
+		});
+		if (added === 0) {
+			showVismaError(
+				"Alle timene i filen er allerede lagt til."
+			);
+			return;
+		}
+		saveState();
+		renderAll();
+		toast(
+			added === 1
+				? "1 time importert fra Visma."
+				: `${added} timer importert fra Visma.`
+		);
+	}
+
+	function setupVismaImport() {
+		const button = $("#visma-import");
+		const fileInput = $("#visma-file");
+		if (!button || !fileInput) return;
+		button.addEventListener("click", () => {
+			showVismaError("");
+			fileInput.click();
+		});
+		fileInput.addEventListener("change", () => {
+			const file = fileInput.files && fileInput.files[0];
+			fileInput.value = "";
+			if (!file) return;
+			if (file.size > 5 * 1024 * 1024) {
+				showVismaError("Filen er for stor. Velg en .ics-fil med timeplanen din.");
+				return;
+			}
+			const reader = new FileReader();
+			reader.onerror = () =>
+				showVismaError("Kunne ikke lese filen. Prøv igjen.");
+			reader.onload = () => {
+				const text = String(reader.result || "");
+				if (!text.includes("BEGIN:VEVENT")) {
+					showVismaError(
+						"Dette ser ikke ut som en kalenderfil (.ics). Last ned timeplanen som .ics og prøv igjen."
+					);
+					return;
+				}
+				const slots = parseIcsTimetable(text);
+				if (slots.length === 0) {
+					showVismaError(
+						"Fant ingen timer mandag–fredag i filen."
+					);
+					return;
+				}
+				showVismaError("");
+				importVismaSlots(slots);
+			};
+			reader.readAsText(file);
 		});
 	}
 
@@ -2112,6 +2322,7 @@
 		);
 
 		setupTimeInputs();
+		setupVismaImport();
 
 		/* Jobbskjema */
 		el.workForm.addEventListener(
