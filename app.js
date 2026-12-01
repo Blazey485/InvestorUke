@@ -92,6 +92,10 @@
 		weekContent: $("#week-content"),
 		overviewWarnings: $("#overview-warnings"),
 		overviewMetrics: $("#overview-metrics"),
+		overviewVismaWarning: $("#overview-visma-warning"),
+		overviewVismaWarningText: $("#overview-visma-warning-text"),
+		overviewVismaImport: $("#overview-visma-import"),
+		overviewVismaKeep: $("#overview-visma-keep"),
 		calendar: $("#calendar"),
 		rulesPanel: $("#rules-panel"),
 		rulesSummary: $("#rules-summary"),
@@ -2283,7 +2287,24 @@
 			renderCalendar(result);
 		}
 
+		renderVismaOutdatedWarning();
 		renderRules(result);
+	}
+
+	function renderVismaOutdatedWarning() {
+		const hasLockedEntries = state.school.some((item) => item.locked);
+		const hasVismaWeek = isIsoDate(state.vismaWeek);
+		if (!hasLockedEntries || !hasVismaWeek) {
+			el.overviewVismaWarning.hidden = true;
+			return;
+		}
+		const old = L.isTimetableOutdated(state.vismaWeek, new Date());
+		if (!old) {
+			el.overviewVismaWarning.hidden = true;
+			return;
+		}
+		el.overviewVismaWarningText.textContent = `Den importerte timeplanen er fra ${weekRangeText(state.vismaWeek)}. Nå er det uke ${isoWeekNumber(new Date())}.`;
+		el.overviewVismaWarning.hidden = false;
 	}
 
 	/* ------------------------------------------------------------------ */

@@ -1125,6 +1125,37 @@
 				</div>
 
 				<div
+					id="overview-visma-warning"
+					class="status-banner status-warning"
+					hidden
+					role="alert"
+				>
+					<span class="status-icon">
+						<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert-circle"></use></svg>
+					</span>
+					<div>
+						<strong>Timeplanen er utdatert</strong>
+						<p id="overview-visma-warning-text"></p>
+					</div>
+					<div class="status-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;">
+						<button
+							id="overview-visma-keep"
+							class="btn btn-secondary btn-sm"
+							type="button"
+						>
+							Behold denne uken
+						</button>
+						<button
+							id="overview-visma-import"
+							class="btn btn-primary btn-sm"
+							type="button"
+						>
+							Importer ny
+						</button>
+					</div>
+				</div>
+
+				<div
 					id="week-empty"
 					class="card empty-week"
 					hidden
