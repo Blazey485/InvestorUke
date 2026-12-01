@@ -743,7 +743,9 @@
 		   som henger sammen (f.eks. 08:15–09:00 og 09:00–09:45) slås sammen. */
 		function parseVismaDate(value) {
 			const text = String(value || "").trim();
-			let match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+			let match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(
+				text
+			);
 			let y;
 			let m;
 			let d;
@@ -770,11 +772,15 @@
 			for (const value of candidates) {
 				const text = String(value || "").trim();
 				/* Gruppekoder som "2IMIT/ITK2003" er ikke gode navn. */
-				if (text && !text.includes("/")) return text.slice(0, 40);
+				if (text && !text.includes("/"))
+					return text.slice(0, 40);
 			}
 			return (
 				String(
-					item.subject || item.label || item.subjectCode || ""
+					item.subject ||
+						item.label ||
+						item.subjectCode ||
+						""
 				)
 					.trim()
 					.slice(0, 40) || "Time"
@@ -804,16 +810,43 @@
 				if (!item || typeof item !== "object") return;
 				if (/CANCEL/i.test(String(item.type || ""))) return;
 				const day = parseVismaDate(item.date);
-				if (day === null || day > 4) return; /* mandag–fredag */
+				if (day === null || day > 4)
+					return; /* mandag–fredag */
 				const start = String(item.startTime || "");
 				const end = String(item.endTime || "");
 				if (validateEntry({ day, start, end })) return;
+				const rooms = [item.mainRoom]
+					.concat(
+						Array.isArray(item.locations)
+							? item.locations
+							: []
+					)
+					.filter(
+						(value) =>
+							typeof value === "string" && value.trim()
+					);
+				const teachers =
+					Array.isArray(item.teachers) &&
+					item.teachers.length
+						? item.teachers
+						: [item.teacherName];
 				slots.push({
 					title: vismaTitle(item),
 					day,
 					start,
 					end,
-					color: normalizeHexColor(item.colour)
+					color: normalizeHexColor(item.colour),
+					room: rooms.length
+						? rooms[0].trim().slice(0, 40)
+						: "",
+					teacher: teachers
+						.filter(
+							(value) =>
+								typeof value === "string" && value.trim()
+						)
+						.map((value) => value.trim())
+						.join(", ")
+						.slice(0, 60)
 				});
 			});
 
@@ -829,7 +862,10 @@
 				if (
 					last &&
 					last.day === slot.day &&
-					last.title.toLowerCase() === slot.title.toLowerCase() &&
+					last.title.toLowerCase() ===
+						slot.title.toLowerCase() &&
+					last.room === slot.room &&
+					last.teacher === slot.teacher &&
 					toMinutes(slot.start) <= toMinutes(last.end)
 				) {
 					if (toMinutes(slot.end) > toMinutes(last.end))

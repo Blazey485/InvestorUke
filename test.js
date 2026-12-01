@@ -337,89 +337,41 @@ test("demo week produces the intended teaching moments", () => {
 	assert.equal(result.errorCount, 3);
 });
 
-test("imports a Visma timetable and merges back-to-back lessons", () => {
-	const item = (
-		date,
-		startTime,
-		endTime,
-		subject,
-		label,
-		colour
-	) => ({
+test("imports a Visma timetable, with room and teacher, and merges back-to-back lessons", () => {
+	const item = (date, startTime, endTime, subject, label, colour, room, teacher) => ({
 		date,
 		startTime,
 		endTime,
 		type: "LESSON",
 		subject,
 		label,
-		colour
+		colour,
+		mainRoom: room,
+		teachers: [teacher]
 	});
 	const json = JSON.stringify({
 		timetableItems: [
-			item(
-				"23/11/2026",
-				"09:00",
-				"09:45",
-				"Utvikling",
-				"2IMIT/ITK2003",
-				"c95d7c"
-			),
-			item(
-				"23/11/2026",
-				"08:15",
-				"09:00",
-				"Utvikling",
-				"2IMIT/ITK2003",
-				"c95d7c"
-			),
-			item(
-				"23/11/2026",
-				"14:00",
-				"14:45",
-				"2IMMP/NOR1262 (stor gruppe)",
-				"Norsk",
-				"0d723a"
-			),
-			item(
-				"28/11/2026",
-				"10:00",
-				"11:00",
-				"Lørdag",
-				"Lørdag",
-				"000000"
-			)
+			item("23/11/2026", "09:00", "09:45", "Utvikling", "2IMIT/ITK2003", "c95d7c", "V214B", "Magnus Tvilde"),
+			item("23/11/2026", "08:15", "09:00", "Utvikling", "2IMIT/ITK2003", "c95d7c", "V214B", "Magnus Tvilde"),
+			item("23/11/2026", "09:45", "10:30", "Utvikling", "2IMIT/ITK2003", "c95d7c", "V214B", "Annen Lærer"),
+			item("23/11/2026", "14:00", "14:45", "2IMMP/NOR1262 (stor gruppe)", "Norsk", "0d723a", "Ø348", "Kari Nordmann"),
+			item("28/11/2026", "10:00", "11:00", "Lørdag", "Lørdag", "000000", "X1", "Y")
 		]
 	});
 	const result = L.parseVismaTimetable(json);
 	assert.equal(result.error, null);
 	assert.deepEqual(result.entries, [
-		{
-			title: "Utvikling",
-			day: 0,
-			start: "08:15",
-			end: "09:45",
-			color: "#c95d7c"
-		},
-		{
-			title: "Norsk",
-			day: 0,
-			start: "14:00",
-			end: "14:45",
-			color: "#0d723a"
-		}
+		{ title: "Utvikling", day: 0, start: "08:15", end: "09:45", color: "#c95d7c", room: "V214B", teacher: "Magnus Tvilde" },
+		{ title: "Utvikling", day: 0, start: "09:45", end: "10:30", color: "#c95d7c", room: "V214B", teacher: "Annen Lærer" },
+		{ title: "Norsk", day: 0, start: "14:00", end: "14:45", color: "#0d723a", room: "Ø348", teacher: "Kari Nordmann" }
 	]);
 });
 
 test("rejects files that are not Visma timetables", () => {
 	assert.match(L.parseVismaTimetable("nope").error, /JSON/);
+	assert.match(L.parseVismaTimetable("{}").error, /timetableItems/);
 	assert.match(
-		L.parseVismaTimetable("{}").error,
-		/timetableItems/
-	);
-	assert.match(
-		L.parseVismaTimetable(
-			JSON.stringify({ timetableItems: [] })
-		).error,
+		L.parseVismaTimetable(JSON.stringify({ timetableItems: [] })).error,
 		/Fant ingen/
 	);
 });

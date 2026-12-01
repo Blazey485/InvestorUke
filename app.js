@@ -53,6 +53,8 @@
 		schoolFormCard: $("#school-form-card"),
 		schoolFormTitle: $("#school-form-title"),
 		schoolTitle: $("#school-title"),
+		schoolRoom: $("#school-room"),
+		schoolTeacher: $("#school-teacher"),
 		schoolDay: $("#school-day"),
 		schoolStart: $("#school-start"),
 		schoolEnd: $("#school-end"),
@@ -207,10 +209,16 @@
 			day,
 			start,
 			end,
-			color:
-				L.normalizeHexColor(raw.color) || fallbackColor,
+			color: L.normalizeHexColor(raw.color) || fallbackColor,
 			...(maxDay === 4 && raw.locked === true
 				? { locked: true }
+				: {})
+			,
+			...(maxDay === 4 && typeof raw.room === "string" && raw.room.trim()
+				? { room: raw.room.trim().slice(0, 40) }
+				: {}),
+			...(maxDay === 4 && typeof raw.teacher === "string" && raw.teacher.trim()
+				? { teacher: raw.teacher.trim().slice(0, 60) }
 				: {})
 		};
 	}
@@ -612,6 +620,8 @@
 		const settings = options || {};
 		editing.school = null;
 		el.schoolTitle.value = "";
+		el.schoolRoom.value = "";
+		el.schoolTeacher.value = "";
 		setFormColor("school", DEFAULT_COLORS.school);
 		if (!settings.keepDay) el.schoolDay.value = "0";
 		if (!settings.keepTimes) {
@@ -652,6 +662,58 @@
 		});
 	}
 
+	/* Rom og lærer som tekst, f.eks. «Rom V214B · Magnus Tvilde». */
+	function metaText(entry, withRoomWord) {
+		return [
+			entry && entry.room
+				? `${withRoomWord ? "Rom " : ""}${entry.room}`
+				: "",
+			entry && entry.teacher ? entry.teacher : ""
+		]
+			.filter(Boolean)
+			.join(" · ");
+	}
+
+	function detailLabel(item) {
+		const parts = [];
+		if (item.room) parts.push(`Rom ${item.room}.`);
+		if (item.teacher) parts.push(`Lærer ${item.teacher}.`);
+		return parts.length ? ` ${parts.join(" ")}` : "";
+	}
+
+	/* Ukenummer (ISO 8601) for dagens dato – oppdateres av seg selv hver uke. */
+	function isoWeekNumber(date) {
+		const d = new Date(
+			Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+		);
+		d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+		const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+		return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+	}
+
+	function renderWeekLabel() {
+		const target = $("#week-label");
+		if (!target) return;
+		const now = new Date();
+		const monday = new Date(
+			now.getFullYear(),
+			now.getMonth(),
+			now.getDate() - ((now.getDay() + 6) % 7)
+		);
+		const sunday = new Date(
+			monday.getFullYear(),
+			monday.getMonth(),
+			monday.getDate() + 6
+		);
+		const fmt = (date) =>
+			date.toLocaleDateString("nb-NO", {
+				day: "numeric",
+				month: "short"
+			});
+		const text = `Uke ${isoWeekNumber(now)} · ${fmt(monday)} – ${fmt(sunday)}`;
+		if (target.textContent !== text) target.textContent = text;
+	}
+
 	function entryRow(entry, type) {
 		const start = L.toMinutes(entry.start);
 		const end = L.toMinutes(entry.end);
@@ -670,15 +732,16 @@
         <div class="entry-main">
           <span class="entry-title">${escapeHtml(title)}</span>
           <span class="entry-time">${entry.start}–${entry.end}</span>
+          ${metaText(entry, true) ? `<span class="entry-meta">${escapeHtml(metaText(entry, true))}</span>` : ""}
         </div>
         <span class="entry-duration">${L.formatDuration(duration)}</span>
         <div class="entry-actions">
           ${
-						entry.locked
-							? `<span class="entry-lock" title="Låst – importert fra Visma" aria-label="Låst, importert fra Visma">${icon("lock")}</span>`
-							: `<button class="icon-btn" type="button" data-action="edit-${type}" data-id="${escapeAttr(entry.id)}" aria-label="Rediger ${escapeAttr(title)}, ${typeLabel} på ${dayName}" title="Rediger">${icon("pencil")}</button>
+							entry.locked
+								? `<span class="entry-lock" title="Låst – importert fra Visma" aria-label="Låst, importert fra Visma">${icon("lock")}</span>`
+								: `<button class="icon-btn" type="button" data-action="edit-${type}" data-id="${escapeAttr(entry.id)}" aria-label="Rediger ${escapeAttr(title)}, ${typeLabel} på ${dayName}" title="Rediger">${icon("pencil")}</button>
           <button class="icon-btn danger" type="button" data-action="delete-${type}" data-id="${escapeAttr(entry.id)}" aria-label="Fjern ${escapeAttr(title)}, ${typeLabel} på ${dayName}" title="Fjern">${icon("trash")}</button>`
-					}
+						}
         </div>
       </div>
     `;
@@ -699,6 +762,12 @@
     `;
 	}
 
+	/* «Lille fri» for korte pauser, «Store fri» for lange (30 min eller mer). */
+	const LONG_BREAK_MINUTES = 30;
+	function breakLabel(minutes) {
+		return minutes >= LONG_BREAK_MINUTES ? "Store fri" : "Lille fri";
+	}
+
 	/* Rader for én dag. På skolesiden vises tomrom mellom timer som «Pause». */
 	function rowsWithBreaks(dayEntries, type) {
 		if (type !== "school") {
@@ -714,27 +783,21 @@
 			if (coveredUntil !== null && start > coveredUntil) {
 				html += `
       <div class="break-row">
-        <span class="break-label">Pause</span>
+        <span class="break-label">${breakLabel(start - coveredUntil)}</span>
         <span class="entry-time">${L.fromMinutes(coveredUntil)}–${L.fromMinutes(start)}</span>
         <span class="entry-duration">${L.formatDuration(start - coveredUntil)}</span>
       </div>`;
 			}
 			html += entryRow(entry, type);
 			coveredUntil =
-				coveredUntil === null
-					? end
-					: Math.max(coveredUntil, end);
+				coveredUntil === null ? end : Math.max(coveredUntil, end);
 		});
 		return html;
 	}
 
 	function schoolDayRange(dayEntries) {
-		const starts = dayEntries.map((entry) =>
-			L.toMinutes(entry.start)
-		);
-		const ends = dayEntries.map((entry) =>
-			L.toMinutes(entry.end)
-		);
+		const starts = dayEntries.map((entry) => L.toMinutes(entry.start));
+		const ends = dayEntries.map((entry) => L.toMinutes(entry.end));
 		return `${L.fromMinutes(Math.min(...starts))}–${L.fromMinutes(Math.max(...ends))}`;
 	}
 
@@ -818,8 +881,7 @@
 				/* 3–9 som første siffer betyr 03–09 */
 				digits = d > "2" ? `0${d}` : d;
 			} else if (digits.length === 1) {
-				if (digits === "2" && d > "3")
-					continue; /* maks 23 */
+				if (digits === "2" && d > "3") continue; /* maks 23 */
 				digits += d;
 			} else if (digits.length === 2) {
 				if (d > "5") continue; /* minutter maks 59 */
@@ -870,16 +932,12 @@
 	function updateVismaControls() {
 		const clear = $("#visma-clear");
 		if (clear)
-			clear.hidden = !state.school.some(
-				(item) => item.locked
-			);
+			clear.hidden = !state.school.some((item) => item.locked);
 	}
 
 	function importVismaEntries(entries) {
 		/* Ny import erstatter forrige import; egne timer beholdes. */
-		state.school = state.school.filter(
-			(item) => !item.locked
-		);
+		state.school = state.school.filter((item) => !item.locked);
 		entries.forEach((entry, index) => {
 			state.school.push({
 				id: makeId(),
@@ -890,6 +948,8 @@
 				color:
 					entry.color ||
 					COLOR_PALETTE[index % COLOR_PALETTE.length].value,
+				...(entry.room ? { room: entry.room } : {}),
+				...(entry.teacher ? { teacher: entry.teacher } : {}),
 				locked: true
 			});
 		});
@@ -904,9 +964,7 @@
 	}
 
 	function clearVismaImport() {
-		const count = state.school.filter(
-			(item) => item.locked
-		).length;
+		const count = state.school.filter((item) => item.locked).length;
 		if (!count) return;
 		if (
 			!window.confirm(
@@ -914,9 +972,7 @@
 			)
 		)
 			return;
-		state.school = state.school.filter(
-			(item) => !item.locked
-		);
+		state.school = state.school.filter((item) => !item.locked);
 		saveState();
 		renderAll();
 		toast("Den importerte timeplanen er fjernet.");
@@ -931,8 +987,7 @@
 			showVismaError("");
 			fileInput.click();
 		});
-		if (clear)
-			clear.addEventListener("click", clearVismaImport);
+		if (clear) clear.addEventListener("click", clearVismaImport);
 		fileInput.addEventListener("change", () => {
 			const file = fileInput.files && fileInput.files[0];
 			fileInput.value = "";
@@ -949,9 +1004,7 @@
 			}
 			const reader = new FileReader();
 			reader.onerror = () =>
-				showVismaError(
-					"Kunne ikke lese filen. Prøv igjen."
-				);
+				showVismaError("Kunne ikke lese filen. Prøv igjen.");
 			reader.onload = () => {
 				const result = L.parseVismaTimetable(
 					String(reader.result || "")
@@ -986,6 +1039,8 @@
 			L.normalizeHexColor(selectedColor.school) ||
 			DEFAULT_COLORS.school;
 		const wasEditing = Boolean(editing.school);
+		const room = el.schoolRoom.value.trim().slice(0, 40);
+		const teacher = el.schoolTeacher.value.trim().slice(0, 60);
 
 		if (editing.school) {
 			const entry = state.school.find(
@@ -997,6 +1052,10 @@
 				entry.start = start;
 				entry.end = end;
 				entry.color = color;
+				if (room) entry.room = room;
+				else delete entry.room;
+				if (teacher) entry.teacher = teacher;
+				else delete entry.teacher;
 			}
 		} else {
 			state.school.push({
@@ -1005,7 +1064,9 @@
 				day,
 				start,
 				end,
-				color
+				color,
+				...(room ? { room } : {}),
+				...(teacher ? { teacher } : {})
 			});
 		}
 
@@ -1029,6 +1090,8 @@
 
 		editing.school = id;
 		el.schoolTitle.value = entry.title;
+		el.schoolRoom.value = entry.room || "";
+		el.schoolTeacher.value = entry.teacher || "";
 		el.schoolDay.value = String(entry.day);
 		el.schoolStart.value = entry.start;
 		el.schoolEnd.value = entry.end;
@@ -1580,7 +1643,9 @@
 					const ink = L.readableInk(background);
 					const label = `${day.long} · ${typeLabel} · ${title} · ${L.fromMinutes(
 						item.start
-					)}–${L.fromMinutes(item.end)}.${
+					)}–${L.fromMinutes(item.end)}.${detailLabel(
+						item
+					)}${
 						item.locked
 							? " Låst, importert fra Visma."
 							: " Dra for å flytte, eller dra i kanten for å endre lengde."
@@ -1601,6 +1666,7 @@
               <span class="cal-block-time">${L.fromMinutes(item.start)}–${L.fromMinutes(
 								item.end
 							)}</span>
+              ${blockHeight >= 50 && metaText(item, false) ? `<span class="cal-block-meta">${escapeHtml(metaText(item, false))}</span>` : ""}
             </div>
           `;
 				})
@@ -1623,7 +1689,23 @@
 				})
 				.join("");
 
-			return `<div class="cal-col${index >= 5 ? " is-weekend" : ""}">${blocks}${overlays}</div>`;
+			/* Tomrom mellom skoletimer vises som «Pause». */
+			let breaks = "";
+			let coveredUntil = null;
+			dayItems
+				.filter((item) => item.type === "school")
+				.forEach((item) => {
+					if (coveredUntil !== null && item.start > coveredUntil) {
+						const gap = item.start - coveredUntil;
+						breaks += `<div class="cal-break${gap < 14 ? " is-tiny" : ""}" style="top:${coveredUntil - rangeStart}px;height:${gap}px" aria-hidden="true"><span>${breakLabel(gap)}</span></div>`;
+					}
+					coveredUntil =
+						coveredUntil === null
+							? item.end
+							: Math.max(coveredUntil, item.end);
+				});
+
+			return `<div class="cal-col${index >= 5 ? " is-weekend" : ""}">${breaks}${blocks}${overlays}</div>`;
 		}).join("");
 
 		el.calendar.innerHTML = `
@@ -1663,8 +1745,7 @@
 		const block = event.target.closest(
 			".cal-block[data-id]"
 		);
-		if (!block || block.classList.contains("is-locked"))
-			return;
+		if (!block || block.classList.contains("is-locked")) return;
 		const mode = getBlockEdgeMode(block, event.clientY);
 		block.style.cursor =
 			mode === "move" ? "grab" : "ns-resize";
@@ -2155,6 +2236,7 @@
 	}
 
 	function renderAll() {
+		renderWeekLabel();
 		renderStepper();
 		renderAgeView();
 		renderSchoolView();
@@ -2282,6 +2364,9 @@
 		);
 
 		setupTimeInputs();
+		renderWeekLabel();
+		setInterval(renderWeekLabel, 10 * 60 * 1000);
+		document.addEventListener("visibilitychange", renderWeekLabel);
 		setupVismaImport();
 
 		/* Jobbskjema */
