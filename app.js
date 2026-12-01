@@ -8,10 +8,10 @@
 	const DAYS = L.DAYS;
 	const VIEWS = ["age", "school", "work", "overview"];
 	const STEP_LABELS = {
-		age: "Age",
-		school: "School",
-		work: "Work",
-		overview: "Week"
+		age: "Alder",
+		school: "Skole",
+		work: "Jobb",
+		overview: "Uke"
 	};
 
 	const DEFAULT_COLORS = {
@@ -20,15 +20,18 @@
 	};
 
 	const COLOR_PALETTE = [
-		{ value: "#2563eb", name: "Blue" },
-		{ value: "#7c3aed", name: "Violet" },
-		{ value: "#0d9488", name: "Teal" },
-		{ value: "#16a34a", name: "Green" },
-		{ value: "#ca8a04", name: "Gold" },
-		{ value: "#ea580c", name: "Orange" },
-		{ value: "#db2777", name: "Pink" },
-		{ value: "#64748b", name: "Slate" }
+		{ value: "#2563eb", name: "Blå" },
+		{ value: "#7c3aed", name: "Lilla" },
+		{ value: "#0d9488", name: "Blågrønn" },
+		{ value: "#16a34a", name: "Grønn" },
+		{ value: "#ca8a04", name: "Gull" },
+		{ value: "#ea580c", name: "Oransje" },
+		{ value: "#db2777", name: "Rosa" },
+		{ value: "#64748b", name: "Skifer" }
 	];
+
+	const EDGE_RESIZE_THRESHOLD = 8;
+	const MIN_BLOCK_DURATION = 15;
 
 	const $ = (selector, root) =>
 		(root || document).querySelector(selector);
@@ -109,7 +112,7 @@
 	let dragState = null;
 
 	/* ------------------------------------------------------------------ */
-	/* Small utilities                                                     */
+	/* Små hjelpefunksjoner                                                */
 	/* ------------------------------------------------------------------ */
 
 	function icon(name, extraClass) {
@@ -178,7 +181,7 @@
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Storage                                                             */
+	/* Lagring                                                             */
 	/* ------------------------------------------------------------------ */
 
 	function sanitizeEntry(raw, maxDay, fallbackColor) {
@@ -191,7 +194,7 @@
 			return null;
 		if (L.validateEntry({ day, start, end })) return null;
 
-		const fallbackTitle = maxDay === 4 ? "Class" : "Work";
+		const fallbackTitle = maxDay === 4 ? "Time" : "Jobb";
 		return {
 			id:
 				typeof raw.id === "string" && raw.id
@@ -256,12 +259,12 @@
 				JSON.stringify(state)
 			);
 		} catch (error) {
-			// The app still works in memory if storage is unavailable.
+			// Appen fungerer fortsatt i minnet hvis lagring ikke er tilgjengelig.
 		}
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Age                                                                 */
+	/* Alder                                                               */
 	/* ------------------------------------------------------------------ */
 
 	function groupLabel(rules, age) {
@@ -304,25 +307,25 @@
 
 		if (age === null || Number.isNaN(age)) {
 			el.agePreview.innerHTML =
-				'<span class="preview-placeholder">Enter your age to see which rules apply.</span>';
+				'<span class="preview-placeholder">Skriv inn alderen din for å se hvilke regler som gjelder.</span>';
 			return;
 		}
 
 		if (!Number.isInteger(age)) {
-			previewMessage("Use whole years, like 14.");
+			previewMessage("Bruk hele år, for eksempel 14.");
 			return;
 		}
 
 		if (age < 13) {
 			previewMessage(
-				"Ordinary work is not allowed under 13. This planner starts at 13."
+				"Vanlig arbeid er ikke tillatt under 13 år. Denne planleggeren starter på 13."
 			);
 			return;
 		}
 
 		if (age > 99) {
 			previewMessage(
-				"Enter a whole age between 13 and 99."
+				"Skriv inn en hel alder mellom 13 og 99."
 			);
 			return;
 		}
@@ -331,14 +334,14 @@
 			(age === 15 || age === 16) && lowerChoice === null;
 		if (needsChoice) {
 			el.agePreview.innerHTML =
-				'<span class="preview-placeholder">One more answer: pick yes or no above so we can choose the right rules.</span>';
+				'<span class="preview-placeholder">Ett spørsmål til: velg ja eller nei over slik at vi kan velge riktige regler.</span>';
 			return;
 		}
 
 		const rules = L.rulesForAge(age, lowerChoice === true);
 		if (!rules) {
 			previewMessage(
-				"Enter a whole age between 13 and 99."
+				"Skriv inn en hel alder mellom 13 og 99."
 			);
 			return;
 		}
@@ -346,22 +349,22 @@
 		let chips;
 		if (rules.group === "under15") {
 			chips = [
-				"Max 12h/week",
-				"2h school days",
-				"7h days off",
-				"No work 20:00–06:00"
+				"Maks 12t/uke",
+				"2t skoledager",
+				"7t fridager",
+				"Ikke arbeid 20:00–06:00"
 			];
 		} else if (rules.group === "under18") {
 			chips = [
-				"Max 40h/week",
-				"Max 8h/day",
-				"No work 21:00–06:00"
+				"Maks 40t/uke",
+				"Maks 8t/dag",
+				"Ikke arbeid 21:00–06:00"
 			];
 		} else {
 			chips = [
-				"Adult rules",
-				"No youth hour caps",
-				"Clashes still checked"
+				"Voksenregler",
+				"Ingen ungdomsgrenser for timer",
+				"Kollisjoner sjekkes fortsatt"
 			];
 		}
 
@@ -432,7 +435,9 @@
 			age < 13 ||
 			age > 99
 		) {
-			showAgeError("Enter a whole age between 13 and 99.");
+			showAgeError(
+				"Skriv inn en hel alder mellom 13 og 99."
+			);
 			el.ageInput.focus();
 			return;
 		}
@@ -444,7 +449,7 @@
 
 		if (showLower && lowerChoice === null) {
 			showAgeError(
-				"Choose whether you are still in ungdomsskolen."
+				"Velg om du fortsatt går på ungdomsskolen."
 			);
 			const firstRadio =
 				el.lowerSecondaryField.querySelector("input");
@@ -463,7 +468,7 @@
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Forms: shared                                                       */
+	/* Skjemaer: felles                                                    */
 	/* ------------------------------------------------------------------ */
 
 	function showFormError(type, message) {
@@ -480,7 +485,7 @@
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Colours                                                             */
+	/* Farger                                                              */
 	/* ------------------------------------------------------------------ */
 
 	function entryColor(entry, type) {
@@ -576,10 +581,10 @@
 			isEditing
 		);
 		el.schoolFormTitle.textContent = isEditing
-			? "Edit class"
-			: "Add a class";
+			? "Rediger time"
+			: "Legg til en time";
 		el.schoolSubmit.innerHTML = `${icon(isEditing ? "check-circle" : "plus")}${
-			isEditing ? "Save changes" : "Add class"
+			isEditing ? "Lagre endringer" : "Legg til time"
 		}`;
 		el.schoolCancel.hidden = !isEditing;
 	}
@@ -591,10 +596,10 @@
 			isEditing
 		);
 		el.workFormTitle.textContent = isEditing
-			? "Edit shift"
-			: "Add a shift";
+			? "Rediger vakt"
+			: "Legg til en vakt";
 		el.workSubmit.innerHTML = `${icon(isEditing ? "check-circle" : "plus")}${
-			isEditing ? "Save changes" : "Add shift"
+			isEditing ? "Lagre endringer" : "Legg til vakt"
 		}`;
 		el.workCancel.hidden = !isEditing;
 	}
@@ -629,7 +634,7 @@
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* School view                                                         */
+	/* Skolevisning                                                        */
 	/* ------------------------------------------------------------------ */
 
 	function sortedEntries(entries) {
@@ -648,10 +653,10 @@
 		const end = L.toMinutes(entry.end);
 		const duration = end - start;
 		const fallbackTitle =
-			type === "school" ? "Class" : "Work";
+			type === "school" ? "Time" : "Jobb";
 		const title = entry.title || fallbackTitle;
 		const dayName = DAYS[Number(entry.day)].long;
-		const typeLabel = type === "school" ? "School" : "Work";
+		const typeLabel = type === "school" ? "Skole" : "Jobb";
 		const isEditing = editing[type] === entry.id;
 		const color = entryColor(entry, type);
 
@@ -666,12 +671,12 @@
         <div class="entry-actions">
           <button class="icon-btn" type="button" data-action="edit-${type}" data-id="${escapeAttr(
 						entry.id
-					)}" aria-label="Edit ${escapeAttr(title)}, ${typeLabel} on ${dayName}" title="Edit">
+					)}" aria-label="Rediger ${escapeAttr(title)}, ${typeLabel} på ${dayName}" title="Rediger">
             ${icon("pencil")}
           </button>
           <button class="icon-btn danger" type="button" data-action="delete-${type}" data-id="${escapeAttr(
 						entry.id
-					)}" aria-label="Remove ${escapeAttr(title)}, ${typeLabel} on ${dayName}" title="Remove">
+					)}" aria-label="Fjern ${escapeAttr(title)}, ${typeLabel} på ${dayName}" title="Fjern">
             ${icon("trash")}
           </button>
         </div>
@@ -684,11 +689,11 @@
 		return `
       <div class="empty-list">
         <span class="empty-icon">${icon(isSchool ? "calendar" : "briefcase")}</span>
-        <h3>${isSchool ? "No classes yet" : "No shifts yet"}</h3>
+        <h3>${isSchool ? "Ingen timer ennå" : "Ingen vakter ennå"}</h3>
         <p>${
 					isSchool
-						? "Add your first class with the form — it takes a few seconds."
-						: "Add your first shift with the form. Weekends are welcome."
+						? "Legg til din første time i skjemaet – det tar bare noen sekunder."
+						: "Legg til din første vakt i skjemaet. Helger er også med."
 				}</p>
       </div>
     `;
@@ -728,7 +733,7 @@
 				over = total > limit;
 				totalLabel = `${L.formatDuration(total)} <span class="day-max">/ ${L.formatDuration(
 					limit
-				)} max</span>`;
+				)} maks</span>`;
 			}
 
 			html += `
@@ -756,12 +761,12 @@
 
 		el.schoolTotal.textContent = L.formatDuration(total);
 		el.schoolSummary.textContent = count
-			? `${count} class${plural(count, "", "es")} · ${dayCount} ${plural(
+			? `${count} ${plural(count, "time", "timer")} · ${dayCount} ${plural(
 					dayCount,
-					"day",
-					"days"
+					"dag",
+					"dager"
 				)}`
-			: "No classes yet";
+			: "Ingen timer ennå";
 		el.schoolList.innerHTML = renderEntryList("school");
 	}
 
@@ -778,7 +783,7 @@
 		}
 
 		const title = (
-			el.schoolTitle.value.trim() || "Class"
+			el.schoolTitle.value.trim() || "Time"
 		).slice(0, 40);
 		const color =
 			L.normalizeHexColor(selectedColor.school) ||
@@ -811,7 +816,11 @@
 		editing.school = null;
 		resetSchoolForm({ keepDay: true, keepTimes: true });
 		renderAll();
-		toast(wasEditing ? "Class updated." : "Class added.");
+		toast(
+			wasEditing
+				? "Timen er oppdatert."
+				: "Timen er lagt til."
+		);
 		el.schoolTitle.focus();
 	}
 
@@ -838,7 +847,7 @@
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Work view                                                           */
+	/* Jobbvisning                                                         */
 	/* ------------------------------------------------------------------ */
 
 	function currentRules() {
@@ -875,30 +884,30 @@
 
 		const note =
 			rules.group === "under15"
-				? "2h on school days · 7h on days off school"
+				? "2t på skoledager · 7t på dager uten skole"
 				: rules.group === "under18"
-					? "Max 8h per day · 40h per week"
-					: "Adult rules — overtime is allowed";
+					? "Maks 8t per dag · 40t per uke"
+					: "Voksenregler – overtid er tillatt";
 		const label = rules.enforce
-			? "Your weekly limit"
-			: "Standard work week";
+			? "Din ukegrense"
+			: "Normal arbeidsuke";
 
 		el.workLimit.innerHTML = `
       <div class="limit-top">
         <div>
           <span class="limit-label">${label}</span>
-          <div class="limit-value">${L.formatDuration(total)} <span class="of">of ${L.formatDuration(
+          <div class="limit-value">${L.formatDuration(total)} <span class="of">av ${L.formatDuration(
 						max
 					)}</span></div>
         </div>
         <p class="limit-note">${note}</p>
       </div>
-      <div class="progress ${stateClass}" role="progressbar" aria-label="Weekly work hours" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percentage}">
+      <div class="progress ${stateClass}" role="progressbar" aria-label="Ukentlige arbeidstimer" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percentage}">
         <span style="width:${percentage}%"></span>
       </div>
       <p class="limit-month">
-        Monthly estimate <strong>≈ ${L.formatDuration(monthly)}</strong>
-        <span>this week × ${L.WEEKS_PER_MONTH.toFixed(2)}</span>
+        Månedlig anslag <strong>≈ ${L.formatDuration(monthly)}</strong>
+        <span>denne uken × ${L.WEEKS_PER_MONTH.toFixed(2)}</span>
       </p>
     `;
 	}
@@ -918,10 +927,10 @@
 
 		if (rules.group === "under15") {
 			el.workFormHint.textContent = hasSchool
-				? `School day — max ${L.formatDuration(limit)} of work.`
-				: `No school on this day — max ${L.formatDuration(limit)} of work.`;
+				? `Skoledag – maks ${L.formatDuration(limit)} arbeid.`
+				: `Ingen skole denne dagen – maks ${L.formatDuration(limit)} arbeid.`;
 		} else {
-			el.workFormHint.textContent = `Max ${L.formatDuration(limit)} of work per day.`;
+			el.workFormHint.textContent = `Maks ${L.formatDuration(limit)} arbeid per dag.`;
 		}
 		el.workFormHint.hidden = false;
 	}
@@ -938,8 +947,8 @@
 
 		el.workTotal.textContent = L.formatDuration(total);
 		el.workSummary.textContent = count
-			? `${count} shift${plural(count, "", "s")} · ${dayCount} ${plural(dayCount, "day", "days")}`
-			: "No shifts yet";
+			? `${count} ${plural(count, "vakt", "vakter")} · ${dayCount} ${plural(dayCount, "dag", "dager")}`
+			: "Ingen vakter ennå";
 		el.workList.innerHTML = renderEntryList("work");
 		renderWorkLimit();
 		renderWorkFormHint();
@@ -958,7 +967,7 @@
 		}
 
 		const title = (
-			el.workTitle.value.trim() || "Work"
+			el.workTitle.value.trim() || "Jobb"
 		).slice(0, 40);
 		const color =
 			L.normalizeHexColor(selectedColor.work) ||
@@ -991,7 +1000,11 @@
 		editing.work = null;
 		resetWorkForm({ keepDay: true, keepTimes: true });
 		renderAll();
-		toast(wasEditing ? "Shift updated." : "Shift added.");
+		toast(
+			wasEditing
+				? "Vakten er oppdatert."
+				: "Vakten er lagt til."
+		);
 		el.workTitle.focus();
 	}
 
@@ -1016,7 +1029,7 @@
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Delete                                                              */
+	/* Sletting                                                            */
 	/* ------------------------------------------------------------------ */
 
 	function deleteEntry(type, id) {
@@ -1024,12 +1037,11 @@
 		const entry = entries.find((item) => item.id === id);
 		if (!entry) return;
 
-		const noun = type === "school" ? "class" : "shift";
 		const title =
-			entry.title || (type === "school" ? "Class" : "Work");
+			entry.title || (type === "school" ? "Time" : "Jobb");
 		const dayName = DAYS[Number(entry.day)].long;
 
-		if (!window.confirm(`Remove “${title}” on ${dayName}?`))
+		if (!window.confirm(`Fjerne «${title}» på ${dayName}?`))
 			return;
 
 		state[type] = entries.filter((item) => item.id !== id);
@@ -1043,8 +1055,8 @@
 		renderAll();
 		toast(
 			type === "school"
-				? "Class removed."
-				: "Shift removed."
+				? "Timen er fjernet."
+				: "Vakten er fjernet."
 		);
 	}
 
@@ -1066,7 +1078,7 @@
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Overview                                                            */
+	/* Oversikt                                                            */
 	/* ------------------------------------------------------------------ */
 
 	function statusIconName(kind) {
@@ -1121,26 +1133,24 @@
 			blocks.push(
 				statusBanner(
 					"error",
-					`${result.errorCount} ${plural(result.errorCount, "thing", "things")} ${
-						result.errorCount === 1 ? "needs" : "need"
-					} fixing`,
-					"Fix the red items below to stay within the rules for your age."
+					`${result.errorCount} ${plural(result.errorCount, "ting", "ting")} må rettes`,
+					"Rett de røde punktene under for å holde deg innenfor reglene for alderen din."
 				)
 			);
 		} else if (result.warningCount > 0) {
 			blocks.push(
 				statusBanner(
 					"warning",
-					`${result.warningCount} ${plural(result.warningCount, "thing", "things")} to check`,
-					"Nothing is broken, but these are worth a look."
+					`${result.warningCount} ${plural(result.warningCount, "ting", "ting")} å sjekke`,
+					"Ingenting er feil, men dette er verdt å ta en titt på."
 				)
 			);
 		} else if (hasSchool && hasWork) {
 			blocks.push(
 				statusBanner(
 					"clear",
-					"Your week is clear",
-					"No school/work clashes, and your work hours fit the rules for your age."
+					"Uken din ser bra ut",
+					"Ingen kollisjoner mellom skole og jobb, og arbeidstiden passer reglene for alderen din."
 				)
 			);
 		}
@@ -1149,9 +1159,9 @@
 			blocks.push(
 				statusBanner(
 					"info",
-					"No school on the schedule yet",
-					"Add your classes so we can check clashes and use the right daily limits for your age.",
-					{ nav: "school", label: "Add school" }
+					"Ingen skole på timeplanen ennå",
+					"Legg til timene dine slik at vi kan sjekke kollisjoner og bruke riktige dagsgrenser for alderen din.",
+					{ nav: "school", label: "Legg til skole" }
 				)
 			);
 		}
@@ -1160,9 +1170,9 @@
 			blocks.push(
 				statusBanner(
 					"info",
-					"No work shifts yet",
-					"Your school week is in. Add work and we’ll check clashes and weekly limits.",
-					{ nav: "work", label: "Add work" }
+					"Ingen arbeidsvakter ennå",
+					"Skoleuken er lagt inn. Legg til jobb, så sjekker vi kollisjoner og ukegrenser.",
+					{ nav: "work", label: "Legg til jobb" }
 				)
 			);
 		}
@@ -1209,27 +1219,27 @@
 		);
 
 		let workClass = "";
-		let workSub = `of ${L.formatDuration(weeklyMax)} max`;
+		let workSub = `av ${L.formatDuration(weeklyMax)} maks`;
 		let progressClass = "";
 
 		if (result.rules.enforce) {
 			if (work > weeklyMax) {
 				workClass = "is-over";
 				progressClass = "is-over";
-				workSub = `${L.formatDuration(work - weeklyMax)} over the ${L.formatDuration(
+				workSub = `${L.formatDuration(work - weeklyMax)} over grensen på ${L.formatDuration(
 					weeklyMax
-				)} limit`;
+				)}`;
 			} else if (work === weeklyMax && work > 0) {
 				workClass = "is-reached";
 				progressClass = "is-reached";
-				workSub = `${L.formatDuration(weeklyMax)} limit reached`;
+				workSub = `Grensen på ${L.formatDuration(weeklyMax)} er nådd`;
 			}
 		} else {
 			progressClass = work > weeklyMax ? "is-reached" : "";
 			workSub =
 				work > weeklyMax
-					? `standard week is ${L.formatDuration(weeklyMax)} · overtime may apply`
-					: `standard week is ${L.formatDuration(weeklyMax)}`;
+					? `normaluke er ${L.formatDuration(weeklyMax)} · overtid kan gjelde`
+					: `normaluke er ${L.formatDuration(weeklyMax)}`;
 		}
 
 		const schoolDays = result.schoolDays.size;
@@ -1244,34 +1254,34 @@
 				: conflictDays
 						.map((day) => DAYS[day].short)
 						.join(", ")
-			: "No school/work overlaps";
+			: "Ingen overlapp mellom skole og jobb";
 
 		el.overviewMetrics.innerHTML = [
 			metricMarkup(
-				"Work this week",
+				"Jobb denne uken",
 				L.formatDuration(work),
 				workSub,
 				{
 					className: workClass,
 					progress: percentage,
 					progressClass,
-					progressLabel: "Weekly work hours"
+					progressLabel: "Ukentlige arbeidstimer"
 				}
 			),
 			metricMarkup(
-				"Work this month",
+				"Jobb denne måneden",
 				`≈ ${L.formatDuration(monthlyWork)}`,
-				`estimate · ${L.formatDuration(work)}/week × ${L.WEEKS_PER_MONTH.toFixed(2)}`
+				`anslag · ${L.formatDuration(work)}/uke × ${L.WEEKS_PER_MONTH.toFixed(2)}`
 			),
 			metricMarkup(
-				"School this week",
+				"Skole denne uken",
 				L.formatDuration(result.totals.school),
 				schoolDays
-					? `${schoolDays} school ${plural(schoolDays, "day", "days")}`
-					: "No classes yet"
+					? `${schoolDays} ${plural(schoolDays, "skoledag", "skoledager")}`
+					: "Ingen timer ennå"
 			),
 			metricMarkup(
-				"School/work clashes",
+				"Skole-/jobbkollisjoner",
 				String(result.conflicts.length),
 				conflictSub,
 				{
@@ -1332,7 +1342,7 @@
 		const headCells = DAYS.map((day, index) => {
 			const weekend = index >= 5 ? " is-weekend" : "";
 			const dot = conflictDays.has(index)
-				? '<span class="cal-conflict-dot" title="School and work overlap" aria-label="Conflict"></span>'
+				? '<span class="cal-conflict-dot" title="Skole og jobb overlapper" aria-label="Kollisjon"></span>'
 				: "";
 			return `<div class="cal-day-head${weekend}">${day.short}${dot}</div>`;
 		}).join("");
@@ -1363,17 +1373,17 @@
 					const blockHeight = item.end - item.start;
 					const tiny = blockHeight < 24;
 					const fallbackTitle =
-						item.type === "school" ? "Class" : "Work";
+						item.type === "school" ? "Time" : "Jobb";
 					const title = item.title || fallbackTitle;
 					const typeLabel =
-						item.type === "school" ? "School" : "Work";
+						item.type === "school" ? "Skole" : "Jobb";
 					const color = entryColor(item, item.type);
 					const background = L.mixWithWhite(color, 0.86);
 					const border = L.mixWithWhite(color, 0.62);
 					const ink = L.readableInk(background);
 					const label = `${day.long} · ${typeLabel} · ${title} · ${L.fromMinutes(
 						item.start
-					)}–${L.fromMinutes(item.end)}. Drag to move.`;
+					)}–${L.fromMinutes(item.end)}. Dra for å flytte, eller dra i kanten for å endre lengde.`;
 
 					return `
             <div
@@ -1384,6 +1394,7 @@
               title="${escapeAttr(label)}"
               data-id="${escapeAttr(item.id)}"
               data-type="${item.type}"
+              data-range-start="${rangeStart}"
             >
               <span class="cal-block-title">${escapeHtml(title)}</span>
               <span class="cal-block-time">${L.fromMinutes(item.start)}–${L.fromMinutes(
@@ -1402,10 +1413,10 @@
 						conflict.end - conflict.start;
 					const tiny = overlayHeight < 22;
 					return `
-            <div class="conflict-overlay${tiny ? " is-tiny" : ""}" style="top:${top}px;height:${overlayHeight}px" role="group" aria-label="School and work overlap ${L.fromMinutes(
+            <div class="conflict-overlay${tiny ? " is-tiny" : ""}" style="top:${top}px;height:${overlayHeight}px" role="group" aria-label="Skole og jobb overlapper ${L.fromMinutes(
 							conflict.start
-						)} to ${L.fromMinutes(conflict.end)}">
-              <span class="conflict-label">Overlap</span>
+						)} til ${L.fromMinutes(conflict.end)}">
+              <span class="conflict-label">Overlapp</span>
             </div>
           `;
 				})
@@ -1429,8 +1440,33 @@
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Drag calendar blocks                                                */
+	/* Dra og endre størrelse på kalenderblokker                           */
 	/* ------------------------------------------------------------------ */
+
+	function getBlockEdgeMode(block, clientY) {
+		const rect = block.getBoundingClientRect();
+		const threshold = Math.min(
+			EDGE_RESIZE_THRESHOLD,
+			Math.floor(rect.height / 3)
+		);
+		if (threshold <= 0) return "move";
+		if (clientY - rect.top <= threshold)
+			return "resize-top";
+		if (rect.bottom - clientY <= threshold)
+			return "resize-bottom";
+		return "move";
+	}
+
+	function handleCalendarHoverMove(event) {
+		if (dragState) return;
+		const block = event.target.closest(
+			".cal-block[data-id]"
+		);
+		if (!block) return;
+		const mode = getBlockEdgeMode(block, event.clientY);
+		block.style.cursor =
+			mode === "move" ? "grab" : "ns-resize";
+	}
 
 	function clearCalendarDrag() {
 		if (!dragState) return;
@@ -1453,7 +1489,11 @@
 
 		if (dragState.block) {
 			dragState.block.classList.remove("is-dragging");
+			dragState.block.classList.remove("is-resizing");
 			dragState.block.style.transform = "";
+			dragState.block.style.cursor = "";
+			dragState.block.style.top = `${dragState.originStart - dragState.rangeStart}px`;
+			dragState.block.style.height = `${dragState.duration}px`;
 		}
 		if (
 			dragState.timeLabel &&
@@ -1502,6 +1542,8 @@
 
 		const type = block.dataset.type;
 		const id = block.dataset.id;
+		const rangeStart =
+			Number(block.dataset.rangeStart) || 0;
 		const entries =
 			type === "school" ? state.school : state.work;
 		const entry = entries.find((item) => item.id === id);
@@ -1515,24 +1557,30 @@
 		const columns = $$(".cal-col", el.calendar);
 		if (!columns.length) return;
 
+		const mode = getBlockEdgeMode(block, event.clientY);
+
 		dragState = {
 			pointerId: event.pointerId,
+			mode,
 			type,
 			id,
 			entry,
 			block,
 			columns,
+			rangeStart,
 			timeLabel: $(".cal-block-time", block),
 			originalTimeText: $(".cal-block-time", block)
 				? $(".cal-block-time", block).textContent
 				: null,
 			originDay: Number(entry.day),
 			originStart: interval.start,
+			originEnd: interval.end,
 			duration: interval.end - interval.start,
 			startX: event.clientX,
 			startY: event.clientY,
 			targetDay: Number(entry.day),
 			targetStart: interval.start,
+			targetEnd: interval.end,
 			moved: false
 		};
 
@@ -1540,7 +1588,7 @@
 			try {
 				block.setPointerCapture(event.pointerId);
 			} catch (error) {
-				// Pointer capture can fail if the pointer was released already.
+				// Pointer capture kan feile hvis pekeren allerede er sluppet.
 			}
 		}
 
@@ -1576,12 +1624,75 @@
 			if (Math.hypot(dx, dy) < 4) return;
 			dragState.moved = true;
 			dragState.block.classList.add("is-dragging");
+			if (dragState.mode !== "move") {
+				dragState.block.classList.add("is-resizing");
+				dragState.block.style.cursor = "ns-resize";
+			}
 			document.body.classList.add("is-calendar-dragging");
 		}
 
 		event.preventDefault();
 
 		const snappedMinutes = Math.round(dy / 15) * 15;
+
+		if (dragState.mode === "resize-bottom") {
+			const maxEnd = L.MINUTES_PER_DAY - 1;
+			const newEnd = Math.max(
+				dragState.originStart + MIN_BLOCK_DURATION,
+				Math.min(
+					maxEnd,
+					dragState.originEnd + snappedMinutes
+				)
+			);
+			const newDuration = newEnd - dragState.originStart;
+
+			dragState.targetDay = dragState.originDay;
+			dragState.targetStart = dragState.originStart;
+			dragState.targetEnd = newEnd;
+
+			dragState.block.style.height = `${newDuration}px`;
+			dragState.block.classList.toggle(
+				"is-tiny",
+				newDuration < 24
+			);
+
+			if (dragState.timeLabel) {
+				dragState.timeLabel.textContent = `${L.fromMinutes(
+					dragState.originStart
+				)}–${L.fromMinutes(newEnd)}`;
+			}
+			return;
+		}
+
+		if (dragState.mode === "resize-top") {
+			const newStart = Math.max(
+				0,
+				Math.min(
+					dragState.originEnd - MIN_BLOCK_DURATION,
+					dragState.originStart + snappedMinutes
+				)
+			);
+			const newDuration = dragState.originEnd - newStart;
+
+			dragState.targetDay = dragState.originDay;
+			dragState.targetStart = newStart;
+			dragState.targetEnd = dragState.originEnd;
+
+			dragState.block.style.top = `${newStart - dragState.rangeStart}px`;
+			dragState.block.style.height = `${newDuration}px`;
+			dragState.block.classList.toggle(
+				"is-tiny",
+				newDuration < 24
+			);
+
+			if (dragState.timeLabel) {
+				dragState.timeLabel.textContent = `${L.fromMinutes(
+					newStart
+				)}–${L.fromMinutes(dragState.originEnd)}`;
+			}
+			return;
+		}
+
 		const maxStart =
 			L.MINUTES_PER_DAY - 1 - dragState.duration;
 		const newStart = Math.max(
@@ -1591,6 +1702,7 @@
 				dragState.originStart + snappedMinutes
 			)
 		);
+		const newEnd = newStart + dragState.duration;
 		let newDay = calendarDayFromPointer(
 			dragState,
 			event.clientX
@@ -1600,6 +1712,7 @@
 
 		dragState.targetDay = newDay;
 		dragState.targetStart = newStart;
+		dragState.targetEnd = newEnd;
 
 		const originColumn =
 			dragState.columns[dragState.originDay];
@@ -1613,7 +1726,7 @@
 
 		if (dragState.timeLabel) {
 			dragState.timeLabel.textContent = `${L.fromMinutes(newStart)}–${L.fromMinutes(
-				newStart + dragState.duration
+				newEnd
 			)}`;
 		}
 
@@ -1642,7 +1755,8 @@
 		const drag = dragState;
 		const changed =
 			drag.targetDay !== drag.originDay ||
-			drag.targetStart !== drag.originStart;
+			drag.targetStart !== drag.originStart ||
+			drag.targetEnd !== drag.originEnd;
 
 		if (!drag.moved || !changed) {
 			clearCalendarDrag();
@@ -1652,9 +1766,7 @@
 		const entry = drag.entry;
 		entry.day = drag.targetDay;
 		entry.start = L.fromMinutes(drag.targetStart);
-		entry.end = L.fromMinutes(
-			drag.targetStart + drag.duration
-		);
+		entry.end = L.fromMinutes(drag.targetEnd);
 
 		if (editing[drag.type] === drag.id) {
 			if (drag.type === "school") {
@@ -1672,9 +1784,11 @@
 		saveState();
 		renderAll();
 
-		const noun = drag.type === "school" ? "Class" : "Shift";
+		const noun = drag.type === "school" ? "Time" : "Vakt";
+		const verb =
+			drag.mode === "move" ? "flyttet til" : "endret til";
 		toast(
-			`${noun} moved to ${DAYS[entry.day].long}, ${entry.start}–${entry.end}.`
+			`${noun} ${verb} ${DAYS[entry.day].long}, ${entry.start}–${entry.end}.`
 		);
 	}
 
@@ -1686,24 +1800,24 @@
 		let bullets;
 		if (rules.group === "under15") {
 			bullets = [
-				"Max <strong>2h</strong> of work on a school day and <strong>7h</strong> on a day without school.",
-				"Max <strong>12h</strong> of work in a school week.",
-				"Work only between <strong>06:00 and 20:00</strong>.",
-				"At least <strong>14h</strong> of continuous rest between work days.",
-				"<strong>No overtime</strong> allowed."
+				"Maks <strong>2t</strong> arbeid på en skoledag og <strong>7t</strong> på en dag uten skole.",
+				"Maks <strong>12t</strong> arbeid i en skoleuke.",
+				"Arbeid kun mellom <strong>06:00 og 20:00</strong>.",
+				"Minst <strong>14t</strong> sammenhengende hvile mellom arbeidsdager.",
+				"<strong>Ingen overtid</strong> er tillatt."
 			];
 		} else if (rules.group === "under18") {
 			bullets = [
-				"Max <strong>8h</strong> of work per day and <strong>40h</strong> per week, including across multiple jobs.",
-				"Main rule: <strong>no work between 21:00 and 06:00</strong>. Some job types are exempt.",
-				"At least <strong>12h</strong> of continuous rest between work days.",
-				"<strong>No overtime</strong> allowed."
+				"Maks <strong>8t</strong> arbeid per dag og <strong>40t</strong> per uke, inkludert på tvers av flere jobber.",
+				"Hovedregel: <strong>ikke arbeid mellom 21:00 og 06:00</strong>. Noen typer arbeid er unntatt.",
+				"Minst <strong>12t</strong> sammenhengende hvile mellom arbeidsdager.",
+				"<strong>Ingen overtid</strong> er tillatt."
 			];
 		} else {
 			bullets = [
-				"Standard working time is <strong>40h per week</strong> and <strong>9h per day</strong>; overtime follows adult rules.",
-				"The youth work limits <strong>do not apply</strong>.",
-				"School/work clashes are <strong>still checked</strong>."
+				"Alminnelig arbeidstid er <strong>40t per uke</strong> og <strong>9t per dag</strong>; overtid følger voksenregler.",
+				"Arbeidstidsgrensene for ungdom <strong>gjelder ikke</strong>.",
+				"Kollisjoner mellom skole og jobb <strong>sjekkes fortsatt</strong>."
 			];
 		}
 
@@ -1712,14 +1826,14 @@
         ${bullets.map((bullet) => `<li>${bullet}</li>`).join("")}
       </ul>
       <p class="rules-note">
-        <strong>MVP assumptions:</strong> a normal school week; shifts start and end on the same day;
-        15–17 are treated as finished lower secondary unless you said you’re still in ungdomsskolen.
-        Not checked: breaks, the 48h weekly rest, school-holiday limits (7h/day and 35h/week for
-        under 15), combined limits for work that is part of school, and exemptions such as
-        cultural/sport work or certain night jobs. This is guidance, not legal advice.
+        <strong>MVP-forutsetninger:</strong> en vanlig skoleuke; vakter starter og slutter samme dag;
+        15–17 regnes som ferdig med ungdomsskolen med mindre du har oppgitt at du fortsatt går på ungdomsskolen.
+        Sjekkes ikke: pauser, 48t ukentlig hvile, skoleferiegrenser (7t/dag og 35t/uke for
+        under 15), samlede grenser for arbeid som er del av opplæring, samt unntak som
+        kultur-/idrettsarbeid eller enkelte nattjobber. Dette er veiledning, ikke juridisk rådgivning.
       </p>
       <a class="rules-source" href="https://www.arbeidstilsynet.no/arbeidstid-og-organisering/tilrettelegging/ungdom-i-arbeid/arbeidstid-for-personer-under-18-ar/" target="_blank" rel="noopener">
-        Read the rules at Arbeidstilsynet
+        Les reglene hos Arbeidstilsynet
         ${icon("external")}
       </a>
     `;
@@ -1731,7 +1845,7 @@
 		const result = L.evaluate(state);
 		if (!result) return;
 
-		el.overviewAgePill.textContent = `Age ${state.age} · ${groupLabel(result.rules, state.age)}`;
+		el.overviewAgePill.textContent = `Alder ${state.age} · ${groupLabel(result.rules, state.age)}`;
 
 		const hasSchool = state.school.length > 0;
 		const hasWork = state.work.length > 0;
@@ -1751,15 +1865,15 @@
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Navigation + rendering                                              */
+	/* Navigasjon + visning                                                */
 	/* ------------------------------------------------------------------ */
 
 	function updateDocumentTitle() {
 		const titles = {
-			age: "UngVakt — your age",
-			school: "UngVakt — school schedule",
-			work: "UngVakt — work schedule",
-			overview: "UngVakt — your week"
+			age: "UngVakt – din alder",
+			school: "UngVakt – timeplan for skole",
+			work: "UngVakt – arbeidsplan",
+			overview: "UngVakt – uken din"
 		};
 		document.title = titles[currentView] || "UngVakt";
 	}
@@ -1800,7 +1914,7 @@
 		let target = VIEWS.includes(name) ? name : "age";
 
 		if (target !== "age" && !state.age) {
-			toast("Enter your age first.");
+			toast("Skriv inn alderen din først.");
 			target = "age";
 		}
 
@@ -1847,7 +1961,7 @@
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Demo + reset                                                        */
+	/* Demo + nullstill                                                    */
 	/* ------------------------------------------------------------------ */
 
 	function loadDemo(options) {
@@ -1857,7 +1971,7 @@
 			settings.confirmReplace &&
 			(state.school.length > 0 || state.work.length > 0) &&
 			!window.confirm(
-				"Replace your current schedule with the demo week?"
+				"Erstatte nåværende timeplan med demouken?"
 			)
 		) {
 			return;
@@ -1886,13 +2000,15 @@
 			scroll: settings.scroll !== false,
 			focus: settings.focus !== false
 		});
-		toast("Demo loaded: age 14 with a Tuesday clash.");
+		toast(
+			"Demo lastet inn: 14 år med kollisjon på tirsdag."
+		);
 	}
 
 	function resetEverything() {
 		if (
 			!window.confirm(
-				"Clear your age and all school and work entries?"
+				"Slette alderen din og alle skole- og jobboppføringer?"
 			)
 		)
 			return;
@@ -1902,22 +2018,22 @@
 		try {
 			window.localStorage.removeItem(STORAGE_KEY);
 		} catch (error) {
-			// Ignore storage failures.
+			// Ignorer lagringsfeil.
 		}
 
 		resetSchoolForm();
 		resetWorkForm();
 		renderAll();
 		showView("age");
-		toast("Cleared — starting fresh.");
+		toast("Nullstilt – starter på nytt.");
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Events                                                              */
+	/* Hendelser                                                           */
 	/* ------------------------------------------------------------------ */
 
 	function bindEvents() {
-		/* Navigation */
+		/* Navigasjon */
 		document.addEventListener("click", (event) => {
 			const nav = event.target.closest("[data-nav]");
 			if (!nav) return;
@@ -1925,7 +2041,7 @@
 			showView(nav.dataset.nav);
 		});
 
-		/* Age */
+		/* Alder */
 		el.ageForm.addEventListener("submit", handleAgeSubmit);
 		el.ageInput.addEventListener("input", updateAgeUI);
 		lowerRadios.forEach((radio) =>
@@ -1935,7 +2051,7 @@
 			loadDemo({ confirmReplace: true })
 		);
 
-		/* School form */
+		/* Skoleskjema */
 		el.schoolForm.addEventListener(
 			"submit",
 			handleSchoolSubmit
@@ -1963,7 +2079,7 @@
 			showView("work")
 		);
 
-		/* Work form */
+		/* Jobbskjema */
 		el.workForm.addEventListener(
 			"submit",
 			handleWorkSubmit
@@ -1989,7 +2105,7 @@
 			showView("overview")
 		);
 
-		/* Colours */
+		/* Farger */
 		[el.schoolColors, el.workColors].forEach((picker) => {
 			if (picker)
 				picker.addEventListener(
@@ -2008,7 +2124,11 @@
 			);
 		}
 
-		/* Overview */
+		/* Oversikt */
+		el.calendar.addEventListener(
+			"pointermove",
+			handleCalendarHoverMove
+		);
 		el.calendar.addEventListener(
 			"pointerdown",
 			handleCalendarPointerDown
@@ -2017,7 +2137,7 @@
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Boot                                                                */
+	/* Oppstart                                                            */
 	/* ------------------------------------------------------------------ */
 
 	function init() {
@@ -2044,7 +2164,7 @@
 					window.location.pathname
 				);
 			} catch (error) {
-				// Ignore history failures on unusual file:// setups.
+				// Ignorer historikkfeil på uvanlige file://-oppsett.
 			}
 			return;
 		}

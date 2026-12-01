@@ -1,9 +1,9 @@
 /*
- * UngVakt — schedule logic
- * Pure functions for time handling, overlap detection and the
- * Norwegian working-hour rules for young workers (Arbeidstilsynet).
+ * UngVakt — timeplanlogikk
+ * Rene funksjoner for tidshåndtering, overlappsjekk og de
+ * norske arbeidstidsreglene for ungdom i arbeid (Arbeidstilsynet).
  *
- * Works in the browser (window.ScheduleLogic) and in Node (module.exports).
+ * Fungerer i nettleseren (window.ScheduleLogic) og i Node (module.exports).
  */
 (function (root, factory) {
 	const api = factory();
@@ -18,13 +18,13 @@
 		"use strict";
 
 		const DAYS = [
-			{ short: "Mon", long: "Monday" },
-			{ short: "Tue", long: "Tuesday" },
-			{ short: "Wed", long: "Wednesday" },
-			{ short: "Thu", long: "Thursday" },
-			{ short: "Fri", long: "Friday" },
-			{ short: "Sat", long: "Saturday" },
-			{ short: "Sun", long: "Sunday" }
+			{ short: "Man", long: "Mandag" },
+			{ short: "Tir", long: "Tirsdag" },
+			{ short: "Ons", long: "Onsdag" },
+			{ short: "Tor", long: "Torsdag" },
+			{ short: "Fre", long: "Fredag" },
+			{ short: "Lør", long: "Lørdag" },
+			{ short: "Søn", long: "Søndag" }
 		];
 
 		const MINUTES_PER_DAY = 24 * 60;
@@ -32,7 +32,7 @@
 		const DEFAULT_INK = "#101828";
 
 		/* ------------------------------------------------------------------ */
-		/* Time helpers                                                        */
+		/* Tidshjelpere                                                        */
 		/* ------------------------------------------------------------------ */
 
 		function toMinutes(time) {
@@ -65,10 +65,10 @@
 			const value = Math.max(0, Math.round(minutes));
 			const hours = Math.floor(value / 60);
 			const rest = value % 60;
-			if (value === 0) return "0h";
+			if (value === 0) return "0t";
 			if (hours === 0) return `${rest}m`;
-			if (rest === 0) return `${hours}h`;
-			return `${hours}h ${rest}m`;
+			if (rest === 0) return `${hours}t`;
+			return `${hours}t ${rest}m`;
 		}
 
 		function monthlyFromWeekly(weeklyMinutes) {
@@ -78,7 +78,7 @@
 		}
 
 		/* ------------------------------------------------------------------ */
-		/* Colour helpers                                                      */
+		/* Fargehjelpere                                                       */
 		/* ------------------------------------------------------------------ */
 
 		function normalizeHexColor(value) {
@@ -158,7 +158,7 @@
 		}
 
 		/* ------------------------------------------------------------------ */
-		/* Interval helpers                                                    */
+		/* Intervallhjelpere                                                   */
 		/* ------------------------------------------------------------------ */
 
 		function entryToInterval(entry) {
@@ -223,7 +223,7 @@
 		}
 
 		/* ------------------------------------------------------------------ */
-		/* Overlap detection                                                   */
+		/* Overlappsjekk                                                       */
 		/* ------------------------------------------------------------------ */
 
 		function findSchoolWorkConflicts(school, work) {
@@ -292,7 +292,7 @@
 		}
 
 		/* ------------------------------------------------------------------ */
-		/* Age rules                                                           */
+		/* Aldersregler                                                        */
 		/* ------------------------------------------------------------------ */
 
 		function rulesForAge(age, inLowerSecondary) {
@@ -305,9 +305,9 @@
 				return null;
 
 			/*
-			 * Arbeidstilsynet's first group is "under 15 or still in lower
-			 * secondary school (ungdomsskolen)". A 15–17-year-old can still be
-			 * in 10th grade, so age alone is not always enough to choose rules.
+			 * Arbeidstilsynets første gruppe er «under 15 år eller fortsatt på
+			 * ungdomsskolen». En 15–17-åring kan fortsatt gå i 10. klasse, så
+			 * alder alene er ikke alltid nok til å velge riktige regler.
 			 */
 			const inStrictGroup =
 				value < 15 ||
@@ -317,7 +317,7 @@
 				return {
 					group: "under15",
 					label: "Under 15",
-					sublabel: "school-week rules",
+					sublabel: "skoleukeregler",
 					enforce: true,
 					weeklyMax: 12 * 60,
 					schoolDayMax: 2 * 60,
@@ -333,7 +333,7 @@
 				return {
 					group: "under18",
 					label: "15–17",
-					sublabel: "finished lower secondary",
+					sublabel: "fullført ungdomsskole",
 					enforce: true,
 					weeklyMax: 40 * 60,
 					schoolDayMax: null,
@@ -348,7 +348,7 @@
 			return {
 				group: "adult",
 				label: "18+",
-				sublabel: "adult rules",
+				sublabel: "voksenregler",
 				enforce: false,
 				weeklyMax: 40 * 60,
 				schoolDayMax: null,
@@ -373,21 +373,21 @@
 		function validateEntry(entry) {
 			const day = Number(entry && entry.day);
 			if (!Number.isInteger(day) || day < 0 || day > 6) {
-				return "Choose a day of the week.";
+				return "Velg en ukedag.";
 			}
 			const start = toMinutes(entry.start);
 			const end = toMinutes(entry.end);
 			if (start == null || end == null) {
-				return "Add a start time and an end time.";
+				return "Legg inn et starttidspunkt og et sluttidspunkt.";
 			}
 			if (end <= start) {
-				return "The end time must be later than the start time. Overnight shifts are not supported yet.";
+				return "Sluttidspunktet må være senere enn starttidspunktet. Vakter over midnatt støttes ikke ennå.";
 			}
 			return null;
 		}
 
 		/* ------------------------------------------------------------------ */
-		/* Full evaluation                                                     */
+		/* Full vurdering                                                      */
 		/* ------------------------------------------------------------------ */
 
 		function evaluate(input) {
@@ -429,21 +429,21 @@
 
 			const warnings = [];
 
-			/* 1. School and work in the same place at the same time. */
+			/* 1. Skole og jobb på samme tidspunkt. */
 			for (const conflict of conflicts) {
 				warnings.push({
 					id: `conflict-${conflict.day}-${conflict.start}-${conflict.end}`,
 					severity: "error",
 					kind: "school-work-overlap",
 					day: conflict.day,
-					title: `${DAYS[conflict.day].long}: school and work overlap`,
+					title: `${DAYS[conflict.day].long}: skole og jobb kolliderer`,
 					message:
-						`Your schedule on ${DAYS[conflict.day].long} is overlapped — work and school during the same hours ` +
-						`(${fromMinutes(conflict.start)}–${fromMinutes(conflict.end)}). Move one of them to clear the clash.`
+						`Timeplanen din på ${DAYS[conflict.day].long} kolliderer – jobb og skole i samme tidsrom ` +
+						`(${fromMinutes(conflict.start)}–${fromMinutes(conflict.end)}). Flytt én av dem for å løse kollisjonen.`
 				});
 			}
 
-			/* 2. Weekly work hour limit. */
+			/* 2. Ukentlig arbeidstidsgrense. */
 			if (rules.enforce) {
 				if (totalWork > rules.weeklyMax) {
 					const over = totalWork - rules.weeklyMax;
@@ -451,10 +451,10 @@
 						id: "weekly-over",
 						severity: "error",
 						kind: "weekly-limit",
-						title: "Weekly work limit exceeded",
+						title: "Ukentlig arbeidstidsgrense overskredet",
 						message:
-							`You've scheduled ${formatDuration(totalWork)} of work this week. ` +
-							`The limit is ${formatDuration(rules.weeklyMax)}. Remove at least ${formatDuration(over)}.`
+							`Du har lagt inn ${formatDuration(totalWork)} med arbeid denne uken. ` +
+							`Grensen er ${formatDuration(rules.weeklyMax)}. Fjern minst ${formatDuration(over)}.`
 					});
 				} else if (
 					totalWork === rules.weeklyMax &&
@@ -464,10 +464,10 @@
 						id: "weekly-reached",
 						severity: "warning",
 						kind: "weekly-limit",
-						title: "Weekly work limit reached",
+						title: "Ukentlig arbeidstidsgrense nådd",
 						message:
-							`You've scheduled ${formatDuration(totalWork)} — the full limit for your age. ` +
-							"Adding more work would break the rules."
+							`Du har lagt inn ${formatDuration(totalWork)} – hele grensen for alderen din. ` +
+							"Legger du til mer arbeid, bryter du reglene."
 					});
 				}
 			} else if (totalWork > rules.weeklyMax) {
@@ -475,14 +475,14 @@
 					id: "adult-over",
 					severity: "info",
 					kind: "adult-week",
-					title: "Above a standard work week",
+					title: "Over en normal arbeidsuke",
 					message:
-						`You've scheduled ${formatDuration(totalWork)}. The standard is ${formatDuration(rules.weeklyMax)} per week; ` +
-						"overtime is allowed under adult rules."
+						`Du har lagt inn ${formatDuration(totalWork)}. Normalarbeidstiden er ${formatDuration(rules.weeklyMax)} i uken; ` +
+						"overtid er tillatt etter voksenregler."
 				});
 			}
 
-			/* 3. Daily work hour limits. */
+			/* 3. Daglige arbeidstidsgrenser. */
 			if (rules.enforce) {
 				for (let day = 0; day < 7; day += 1) {
 					const minutes = workByDay[day];
@@ -493,24 +493,24 @@
 						let detail;
 						if (rules.group === "under15") {
 							detail = hasSchool
-								? `The max is ${formatDuration(limit)} on a school day.`
-								: `The max is ${formatDuration(limit)} on a day without school.`;
+								? `Maksgrensen er ${formatDuration(limit)} på en skoledag.`
+								: `Maksgrensen er ${formatDuration(limit)} på en dag uten skole.`;
 						} else {
-							detail = `The max is ${formatDuration(limit)} per day for workers under 18.`;
+							detail = `Maksgrensen er ${formatDuration(limit)} per dag for arbeidstakere under 18.`;
 						}
 						warnings.push({
 							id: `daily-${day}`,
 							severity: "error",
 							kind: "daily-limit",
 							day,
-							title: `${DAYS[day].long}: daily work limit exceeded`,
-							message: `${formatDuration(minutes)} scheduled. ${detail}`
+							title: `${DAYS[day].long}: daglig arbeidstidsgrense overskredet`,
+							message: `${formatDuration(minutes)} planlagt. ${detail}`
 						});
 					}
 				}
 			}
 
-			/* 4. Night work. */
+			/* 4. Nattarbeid. */
 			if (rules.enforce && rules.nightStart != null) {
 				const offending = Array.from(
 					{ length: 7 },
@@ -550,10 +550,10 @@
 							severity: "error",
 							kind: "night-work",
 							day,
-							title: `${DAYS[day].long}: work outside allowed hours`,
+							title: `${DAYS[day].long}: arbeid utenfor tillatt tidsrom`,
 							message:
-								`Under 15, work is only allowed between 06:00 and 20:00. ` +
-								`${DAYS[day].long} has a shift ${times}.`
+								`Under 15 er arbeid kun tillatt mellom 06:00 og 20:00. ` +
+								`${DAYS[day].long} har en vakt ${times}.`
 						});
 					} else {
 						warnings.push({
@@ -561,16 +561,16 @@
 							severity: "warning",
 							kind: "night-work",
 							day,
-							title: `${DAYS[day].long}: late-night work`,
+							title: `${DAYS[day].long}: arbeid sent på kvelden`,
 							message:
-								`Under 18, the main rule is no work between 21:00 and 06:00. ` +
-								`${DAYS[day].long} has a shift ${times}. Some job types are exempt.`
+								`Under 18 er hovedregelen at det ikke skal arbeides mellom 21:00 og 06:00. ` +
+								`${DAYS[day].long} har en vakt ${times}. Noen typer arbeid er unntatt.`
 						});
 					}
 				});
 			}
 
-			/* 5. Daily rest between shifts on consecutive days. */
+			/* 5. Daglig hviletid mellom vakter på påfølgende dager. */
 			if (rules.enforce) {
 				for (let day = 0; day < 6; day += 1) {
 					if (!workByDay[day] || !workByDay[day + 1])
@@ -605,26 +605,26 @@
 							severity: "warning",
 							kind: "rest",
 							day,
-							title: `Short rest between ${DAYS[day].long} and ${DAYS[day + 1].long}`,
+							title: `Kort hviletid mellom ${DAYS[day].long} og ${DAYS[day + 1].long}`,
 							message:
-								`Only ${formatDuration(rest)} between shifts. ` +
-								`You need at least ${formatDuration(rules.restMinutes)} of continuous rest.`
+								`Bare ${formatDuration(rest)} mellom vaktene. ` +
+								`Du trenger minst ${formatDuration(rules.restMinutes)} sammenhengende hvile.`
 						});
 					}
 				}
 			}
 
-			/* 6. Work shifts that double-book each other. */
+			/* 6. Arbeidsvakter som overlapper hverandre. */
 			for (const overlap of workOverlaps) {
 				warnings.push({
 					id: `work-overlap-${overlap.day}-${overlap.start}-${overlap.end}`,
 					severity: "warning",
 					kind: "work-overlap",
 					day: overlap.day,
-					title: `${DAYS[overlap.day].long}: two work shifts overlap`,
+					title: `${DAYS[overlap.day].long}: to arbeidsvakter overlapper`,
 					message:
-						`Your work shifts overlap ${fromMinutes(overlap.start)}–${fromMinutes(overlap.end)}. ` +
-						"Adjust the times so you are not double-booked."
+						`Arbeidsvaktene dine overlapper ${fromMinutes(overlap.start)}–${fromMinutes(overlap.end)}. ` +
+						"Juster tidspunktene så du ikke er dobbeltbooket."
 				});
 			}
 
@@ -662,7 +662,7 @@
 		}
 
 		/* ------------------------------------------------------------------ */
-		/* Demo data                                                           */
+		/* Demodata                                                            */
 		/* ------------------------------------------------------------------ */
 
 		function demoState() {
@@ -671,35 +671,35 @@
 				school: [
 					{
 						id: "demo-school-1",
-						title: "School",
+						title: "Skole",
 						day: 0,
 						start: "08:15",
 						end: "15:30"
 					},
 					{
 						id: "demo-school-2",
-						title: "School",
+						title: "Skole",
 						day: 1,
 						start: "08:15",
 						end: "15:30"
 					},
 					{
 						id: "demo-school-3",
-						title: "School",
+						title: "Skole",
 						day: 2,
 						start: "08:15",
 						end: "15:30"
 					},
 					{
 						id: "demo-school-4",
-						title: "School",
+						title: "Skole",
 						day: 3,
 						start: "08:15",
 						end: "15:30"
 					},
 					{
 						id: "demo-school-5",
-						title: "School",
+						title: "Skole",
 						day: 4,
 						start: "08:15",
 						end: "15:30"
@@ -708,28 +708,28 @@
 				work: [
 					{
 						id: "demo-work-1",
-						title: "Supermarket",
+						title: "Matbutikk",
 						day: 0,
 						start: "16:00",
 						end: "18:00"
 					},
 					{
 						id: "demo-work-2",
-						title: "Supermarket",
+						title: "Matbutikk",
 						day: 1,
 						start: "13:00",
 						end: "16:00"
 					},
 					{
 						id: "demo-work-3",
-						title: "Supermarket",
+						title: "Matbutikk",
 						day: 3,
 						start: "16:00",
 						end: "18:00"
 					},
 					{
 						id: "demo-work-4",
-						title: "Supermarket",
+						title: "Matbutikk",
 						day: 5,
 						start: "10:00",
 						end: "16:00"
