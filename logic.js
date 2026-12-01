@@ -741,7 +741,7 @@
 		/* Visma-timeplan (.json): én uke med timer, lest om til skoleøkter.
 		   Returnerer { entries, error }. Etterfølgende timer med samme navn
 		   som henger sammen (f.eks. 08:15–09:00 og 09:00–09:45) slås sammen. */
-		function parseVismaDate(value) {
+		function vismaDateParts(value) {
 			const text = String(value || "").trim();
 			let match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(
 				text
@@ -764,7 +764,50 @@
 			) {
 				return null;
 			}
+			return { y: +y, m: +m, d: +d };
+		}
+
+		function parseVismaDate(value) {
+			const parts = vismaDateParts(value);
+			if (!parts) return null;
+			const date = new Date(
+				Date.UTC(parts.y, parts.m - 1, parts.d)
+			);
 			return (date.getUTCDay() + 6) % 7; /* 0 = mandag */
+		}
+
+		function pad2(number) {
+			return String(number).padStart(2, "0");
+		}
+
+		/* Mandagen i uka til en dato, som «ÅÅÅÅ-MM-DD». */
+		function mondayISOFromParts(parts) {
+			const date = new Date(
+				Date.UTC(parts.y, parts.m - 1, parts.d)
+			);
+			date.setUTCDate(
+				date.getUTCDate() - ((date.getUTCDay() + 6) % 7)
+			);
+			return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`;
+		}
+
+		/* Mandagen i inneværende uke (etter lokal tid) som «ÅÅÅÅ-MM-DD». */
+		function currentMondayISO(now) {
+			const date = now || new Date();
+			return mondayISOFromParts({
+				y: date.getFullYear(),
+				m: date.getMonth() + 1,
+				d: date.getDate()
+			});
+		}
+
+		/* Er den importerte timeplanen fra en uke før denne uka? */
+		function isTimetableOutdated(weekStart, now) {
+			return (
+				typeof weekStart === "string" &&
+				/^\d{4}-\d{2}-\d{2}$/.test(weekStart) &&
+				weekStart < currentMondayISO(now)
+			);
 		}
 
 		function vismaTitle(item) {
@@ -806,8 +849,15 @@
 			}
 
 			const slots = [];
+			const mondays = [];
+			const startParts = vismaDateParts(data.startDate);
+			if (startParts)
+				mondays.push(mondayISOFromParts(startParts));
 			data.timetableItems.forEach((item) => {
 				if (!item || typeof item !== "object") return;
+				const parts = vismaDateParts(item.date);
+				if (parts && !startParts)
+					mondays.push(mondayISOFromParts(parts));
 				if (/CANCEL/i.test(String(item.type || ""))) return;
 				const day = parseVismaDate(item.date);
 				if (day === null || day > 4)
@@ -881,7 +931,12 @@
 					error: "Fant ingen timer mandag–fredag i filen."
 				};
 			}
-			return { entries, error: null };
+			mondays.sort();
+			return {
+				entries,
+				error: null,
+				weekStart: mondays.length ? mondays[0] : null
+			};
 		}
 
 		return {
@@ -909,6 +964,8 @@
 			dailyLimitFor,
 			validateEntry,
 			parseVismaTimetable,
+			currentMondayISO,
+			isTimetableOutdated,
 			evaluate,
 			demoState
 		};

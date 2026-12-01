@@ -338,7 +338,16 @@ test("demo week produces the intended teaching moments", () => {
 });
 
 test("imports a Visma timetable, with room and teacher, and merges back-to-back lessons", () => {
-	const item = (date, startTime, endTime, subject, label, colour, room, teacher) => ({
+	const item = (
+		date,
+		startTime,
+		endTime,
+		subject,
+		label,
+		colour,
+		room,
+		teacher
+	) => ({
 		date,
 		startTime,
 		endTime,
@@ -351,28 +360,152 @@ test("imports a Visma timetable, with room and teacher, and merges back-to-back 
 	});
 	const json = JSON.stringify({
 		timetableItems: [
-			item("23/11/2026", "09:00", "09:45", "Utvikling", "2IMIT/ITK2003", "c95d7c", "V214B", "Magnus Tvilde"),
-			item("23/11/2026", "08:15", "09:00", "Utvikling", "2IMIT/ITK2003", "c95d7c", "V214B", "Magnus Tvilde"),
-			item("23/11/2026", "09:45", "10:30", "Utvikling", "2IMIT/ITK2003", "c95d7c", "V214B", "Annen Lærer"),
-			item("23/11/2026", "14:00", "14:45", "2IMMP/NOR1262 (stor gruppe)", "Norsk", "0d723a", "Ø348", "Kari Nordmann"),
-			item("28/11/2026", "10:00", "11:00", "Lørdag", "Lørdag", "000000", "X1", "Y")
+			item(
+				"23/11/2026",
+				"09:00",
+				"09:45",
+				"Utvikling",
+				"2IMIT/ITK2003",
+				"c95d7c",
+				"V214B",
+				"Magnus Tvilde"
+			),
+			item(
+				"23/11/2026",
+				"08:15",
+				"09:00",
+				"Utvikling",
+				"2IMIT/ITK2003",
+				"c95d7c",
+				"V214B",
+				"Magnus Tvilde"
+			),
+			item(
+				"23/11/2026",
+				"09:45",
+				"10:30",
+				"Utvikling",
+				"2IMIT/ITK2003",
+				"c95d7c",
+				"V214B",
+				"Annen Lærer"
+			),
+			item(
+				"23/11/2026",
+				"14:00",
+				"14:45",
+				"2IMMP/NOR1262 (stor gruppe)",
+				"Norsk",
+				"0d723a",
+				"Ø348",
+				"Kari Nordmann"
+			),
+			item(
+				"28/11/2026",
+				"10:00",
+				"11:00",
+				"Lørdag",
+				"Lørdag",
+				"000000",
+				"X1",
+				"Y"
+			)
 		]
 	});
 	const result = L.parseVismaTimetable(json);
 	assert.equal(result.error, null);
 	assert.deepEqual(result.entries, [
-		{ title: "Utvikling", day: 0, start: "08:15", end: "09:45", color: "#c95d7c", room: "V214B", teacher: "Magnus Tvilde" },
-		{ title: "Utvikling", day: 0, start: "09:45", end: "10:30", color: "#c95d7c", room: "V214B", teacher: "Annen Lærer" },
-		{ title: "Norsk", day: 0, start: "14:00", end: "14:45", color: "#0d723a", room: "Ø348", teacher: "Kari Nordmann" }
+		{
+			title: "Utvikling",
+			day: 0,
+			start: "08:15",
+			end: "09:45",
+			color: "#c95d7c",
+			room: "V214B",
+			teacher: "Magnus Tvilde"
+		},
+		{
+			title: "Utvikling",
+			day: 0,
+			start: "09:45",
+			end: "10:30",
+			color: "#c95d7c",
+			room: "V214B",
+			teacher: "Annen Lærer"
+		},
+		{
+			title: "Norsk",
+			day: 0,
+			start: "14:00",
+			end: "14:45",
+			color: "#0d723a",
+			room: "Ø348",
+			teacher: "Kari Nordmann"
+		}
 	]);
 });
 
 test("rejects files that are not Visma timetables", () => {
 	assert.match(L.parseVismaTimetable("nope").error, /JSON/);
-	assert.match(L.parseVismaTimetable("{}").error, /timetableItems/);
 	assert.match(
-		L.parseVismaTimetable(JSON.stringify({ timetableItems: [] })).error,
+		L.parseVismaTimetable("{}").error,
+		/timetableItems/
+	);
+	assert.match(
+		L.parseVismaTimetable(
+			JSON.stringify({ timetableItems: [] })
+		).error,
 		/Fant ingen/
+	);
+});
+
+test("knows which week a Visma file is for and when it is outdated", () => {
+	const json = JSON.stringify({
+		startDate: "23/11/2026",
+		timetableItems: [
+			{
+				date: "25/11/2026",
+				startTime: "08:00",
+				endTime: "09:00",
+				label: "Norsk",
+				subject: "Norsk"
+			}
+		]
+	});
+	const result = L.parseVismaTimetable(json);
+	assert.equal(result.weekStart, "2026-11-23");
+	assert.equal(
+		L.currentMondayISO(new Date(2026, 11, 1)),
+		"2026-11-30"
+	);
+	assert.equal(
+		L.currentMondayISO(new Date(2026, 11, 6)),
+		"2026-11-30"
+	);
+	assert.equal(
+		L.isTimetableOutdated(
+			"2026-11-23",
+			new Date(2026, 11, 1)
+		),
+		true
+	);
+	assert.equal(
+		L.isTimetableOutdated(
+			"2026-11-30",
+			new Date(2026, 11, 6)
+		),
+		false
+	);
+	assert.equal(
+		L.isTimetableOutdated(
+			"2026-12-07",
+			new Date(2026, 11, 1)
+		),
+		false
+	);
+	assert.equal(
+		L.isTimetableOutdated(null, new Date()),
+		false
 	);
 });
 

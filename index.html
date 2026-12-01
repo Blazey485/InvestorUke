@@ -591,6 +591,7 @@
 						<span class="import-hint">
 							Last opp timeplanen som .json-fil. Importerte timer er låst.
 						</span>
+						<span class="import-week" id="visma-week" hidden></span>
 						<button
 							id="visma-clear"
 							class="btn btn-ghost"
@@ -1333,5 +1334,34 @@
 
 		<script src="logic.js"></script>
 		<script src="app.js"></script>
+
+	<dialog
+		id="outdated-dialog"
+		class="modal"
+		aria-labelledby="outdated-title"
+	>
+		<h2 id="outdated-title">Timeplanen din er gammel</h2>
+		<p id="outdated-text"></p>
+		<p class="modal-question">
+			Vil du fortsette å bruke denne ukeplanen, eller importere
+			en ny versjon?
+		</p>
+		<div class="modal-actions">
+			<button
+				id="outdated-import"
+				class="btn btn-primary"
+				type="button"
+			>
+				Importer ny versjon
+			</button>
+			<button
+				id="outdated-keep"
+				class="btn btn-secondary"
+				type="button"
+			>
+				Fortsett med denne ukeplanen
+			</button>
+		</div>
+	</dialog>
 	</body>
 </html>

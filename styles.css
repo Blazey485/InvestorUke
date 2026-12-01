@@ -2751,3 +2751,53 @@ body.is-calendar-dragging {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Utdatert timeplan */
+.import-week {
+  color: var(--muted, #667085);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.import-week.is-old {
+  color: #b54708;
+}
+
+.modal {
+  width: min(440px, calc(100% - 32px));
+  padding: 26px;
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink, #101828);
+  box-shadow: 0 30px 70px rgba(16, 24, 40, 0.35);
+}
+
+.modal::backdrop {
+  background: rgba(16, 24, 40, 0.5);
+}
+
+.modal h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.modal p {
+  margin: 0 0 10px;
+  color: var(--muted, #667085);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.modal .modal-question {
+  color: var(--ink, #101828);
+  font-weight: 600;
+}
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
