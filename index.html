@@ -181,6 +181,26 @@
 				></path>
 			</symbol>
 			<symbol
+				id="i-copy"
+				viewBox="0 0 24 24"
+			>
+				<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+				<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+			</symbol>
+			<symbol
+				id="i-moon"
+				viewBox="0 0 24 24"
+			>
+				<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path>
+			</symbol>
+			<symbol
+				id="i-sun"
+				viewBox="0 0 24 24"
+			>
+				<circle cx="12" cy="12" r="4"></circle>
+				<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+			</symbol>
+			<symbol
 				id="i-school"
 				viewBox="0 0 24 24"
 			>
@@ -232,68 +252,81 @@
 					</span>
 				</a>
 
-				<nav
-					class="stepper"
-					aria-label="Oppsettfremdrift"
-				>
-					<button
-						class="step"
-						type="button"
-						data-nav="age"
-						aria-current="step"
-						aria-label="Steg 1: Alder"
+				<div class="header-actions">
+					<nav
+						class="stepper"
+						aria-label="Oppsettfremdrift"
 					>
-						<span
-							class="step-num"
-							aria-hidden="true"
+						<button
+							class="step"
+							type="button"
+							data-nav="age"
+							aria-current="step"
+							aria-label="Steg 1: Alder"
 						>
-							1
-						</span>
-						<span class="step-label">Alder</span>
-					</button>
+							<span
+								class="step-num"
+								aria-hidden="true"
+							>
+								1
+							</span>
+							<span class="step-label">Alder</span>
+						</button>
+						<button
+							class="step"
+							type="button"
+							data-nav="school"
+							aria-label="Steg 2: Skole"
+						>
+							<span
+								class="step-num"
+								aria-hidden="true"
+							>
+								2
+							</span>
+							<span class="step-label">Skole</span>
+						</button>
+						<button
+							class="step"
+							type="button"
+							data-nav="work"
+							aria-label="Steg 3: Jobb"
+						>
+							<span
+								class="step-num"
+								aria-hidden="true"
+							>
+								3
+							</span>
+							<span class="step-label">Jobb</span>
+						</button>
+						<button
+							class="step"
+							type="button"
+							data-nav="overview"
+							aria-label="Steg 4: Ukeoversikt"
+						>
+							<span
+								class="step-num"
+								aria-hidden="true"
+							>
+								4
+							</span>
+							<span class="step-label">Uke</span>
+						</button>
+					</nav>
 					<button
-						class="step"
+						id="theme-toggle"
+						class="icon-btn theme-toggle"
 						type="button"
-						data-nav="school"
-						aria-label="Steg 2: Skole"
+						aria-label="Bytt til mørk modus"
+						title="Bytt til mørk modus"
 					>
-						<span
-							class="step-num"
-							aria-hidden="true"
-						>
-							2
-						</span>
-						<span class="step-label">Skole</span>
+						<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+							<use href="#i-moon"></use>
+						</svg>
 					</button>
-					<button
-						class="step"
-						type="button"
-						data-nav="work"
-						aria-label="Steg 3: Jobb"
-					>
-						<span
-							class="step-num"
-							aria-hidden="true"
-						>
-							3
-						</span>
-						<span class="step-label">Jobb</span>
-					</button>
-					<button
-						class="step"
-						type="button"
-						data-nav="overview"
-						aria-label="Steg 4: Ukeoversikt"
-					>
-						<span
-							class="step-num"
-							aria-hidden="true"
-						>
-							4
-						</span>
-						<span class="step-label">Uke</span>
-					</button>
-				</nav>
+				</div>
 			</div>
 		</header>
 
@@ -589,7 +622,7 @@
 							Importer fra Visma
 						</button>
 						<span class="import-hint">
-							Last opp timeplanen som .json-fil. Importerte timer er låst.
+							Last opp timeplanen som .json-fil. Importerte timer er låst og kan ikke flyttes eller redigeres.
 						</span>
 						<span class="import-week" id="visma-week" hidden></span>
 						<button
@@ -607,6 +640,9 @@
 							hidden
 						/>
 					</div>
+					<p class="import-disclaimer">
+						<strong>Obs:</strong> Når du importerer en timeplan fra Visma, blir timene låst. Du kan ikke flytte, redigere eller endre størrelsen på dem i kalenderen. Du kan fjerne importen for å legge til timer manuelt.
+					</p>
 					<p
 						id="visma-error"
 						class="form-error"
@@ -782,12 +818,28 @@
 								<h2>Denne uken på skolen</h2>
 								<p id="school-summary">Ingen økter ennå</p>
 							</div>
-							<span
-								id="school-total"
-								class="pill"
-							>
-								0 t
-							</span>
+							<div class="list-head-actions">
+								<button
+									id="break-add"
+									class="btn btn-secondary btn-sm"
+									type="button"
+								>
+									<svg
+										class="icon"
+										viewBox="0 0 24 24"
+										aria-hidden="true"
+									>
+										<use href="#i-plus"></use>
+									</svg>
+									Legg til pause
+								</button>
+								<span
+									id="school-total"
+									class="pill"
+								>
+									0 t
+								</span>
+							</div>
 						</div>
 						<div
 							id="school-list"
@@ -865,16 +917,20 @@
 								</h2>
 								<p>Én blokk per vakt.</p>
 							</div>
-							<span class="type-chip work">
-								<svg
-									class="icon"
-									viewBox="0 0 24 24"
-									aria-hidden="true"
-								>
-									<use href="#i-briefcase"></use>
-								</svg>
-								Jobb
-							</span>
+							<div class="work-form-meta">
+								<span id="work-not-employed-badge" class="status-chip" hidden>Ikke ansatt</span>
+								<button id="work-got-job" class="text-link" type="button" hidden>Jeg har fått jobb</button>
+								<span class="type-chip work">
+									<svg
+										class="icon"
+										viewBox="0 0 24 24"
+										aria-hidden="true"
+									>
+										<use href="#i-briefcase"></use>
+									</svg>
+									Jobb
+								</span>
+							</div>
 						</div>
 
 						<form
@@ -1039,7 +1095,7 @@
 							class="text-link"
 							type="button"
 						>
-							Jeg har ikke jobb akkurat nå
+							Ikke ansatt / ingen jobb akkurat nå
 						</button>
 						<button
 							class="btn btn-primary"
@@ -1082,6 +1138,8 @@
 						>
 							Alder
 						</span>
+						<span id="overview-not-employed" class="status-chip" hidden>Ikke ansatt</span>
+						<button id="overview-got-job" class="text-link" type="button" hidden>Jeg har fått jobb</button>
 						<button
 							class="text-link"
 							type="button"
@@ -1238,22 +1296,42 @@
 									markøren over for å se tidspunktene.
 								</p>
 							</div>
-							<div
-								class="legend"
-								aria-label="Fargeforklaring"
-							>
-								<span>
-									<i class="legend-dot school"></i>
-									Skole
-								</span>
-								<span>
-									<i class="legend-dot work"></i>
-									Jobb
-								</span>
-								<span>
-									<i class="legend-dot conflict"></i>
-									Overlapp
-								</span>
+							<div class="calendar-head-actions">
+								<div
+									class="legend"
+									aria-label="Fargeforklaring"
+								>
+									<span>
+										<i class="legend-dot school"></i>
+										Skole
+									</span>
+									<span>
+										<i class="legend-dot work"></i>
+										Jobb
+									</span>
+									<span>
+										<i class="legend-dot conflict"></i>
+										Overlapp
+									</span>
+									<span>
+										<i class="legend-dot break"></i>
+										Pause
+									</span>
+								</div>
+								<button
+									id="calendar-break-add"
+									class="btn btn-secondary btn-sm"
+									type="button"
+								>
+									<svg
+										class="icon"
+										viewBox="0 0 24 24"
+										aria-hidden="true"
+									>
+										<use href="#i-plus"></use>
+									</svg>
+									Legg til pause
+								</button>
 							</div>
 						</div>
 						<div
@@ -1271,6 +1349,8 @@
 							er lagt inn samtidig. Blå og oransje er
 							standardfargene. Dra en blokk til en annen dag
 							eller et annet tidspunkt for å endre den.
+							Klikk på en pause for å redigere eller fjerne
+							den.
 						</p>
 					</section>
 				</div>
@@ -1363,9 +1443,6 @@
 			<span id="toast-text"></span>
 		</div>
 
-		<script src="logic.js"></script>
-		<script src="app.js"></script>
-
 	<dialog
 		id="outdated-dialog"
 		class="modal"
@@ -1394,5 +1471,105 @@
 			</button>
 		</div>
 	</dialog>
+
+	<dialog
+		id="break-dialog"
+		class="modal break-modal"
+		aria-labelledby="break-dialog-title"
+	>
+		<form id="break-form" novalidate>
+			<h2 id="break-dialog-title">Legg til pause</h2>
+			<p id="break-dialog-text"></p>
+			<div class="field">
+				<label for="break-title">
+					Navn på pause
+					<span class="optional">valgfritt</span>
+				</label>
+				<input
+					id="break-title"
+					type="text"
+					maxlength="40"
+					placeholder="f.eks. Lunsj"
+					autocomplete="off"
+				/>
+			</div>
+			<div class="field-row break-field-row">
+				<div class="field">
+					<label for="break-day">Dag</label>
+					<select id="break-day">
+						<option value="0">Mandag</option>
+						<option value="1">Tirsdag</option>
+						<option value="2">Onsdag</option>
+						<option value="3">Torsdag</option>
+						<option value="4">Fredag</option>
+						<option value="5">Lørdag</option>
+						<option value="6">Søndag</option>
+					</select>
+				</div>
+				<div class="field">
+					<label for="break-start">Starter</label>
+					<input
+						id="break-start"
+						type="text"
+						class="time-input"
+						inputmode="numeric"
+						autocomplete="off"
+						maxlength="5"
+						placeholder="TT:MM"
+						pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+						title="24-timers format, for eksempel 10:00"
+						required
+					/>
+				</div>
+				<div class="field">
+					<label for="break-end">Slutter</label>
+					<input
+						id="break-end"
+						type="text"
+						class="time-input"
+						inputmode="numeric"
+						autocomplete="off"
+						maxlength="5"
+						placeholder="TT:MM"
+						pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+						title="24-timers format, for eksempel 10:15"
+						required
+					/>
+				</div>
+			</div>
+			<p
+				id="break-error"
+				class="form-error"
+				role="alert"
+				hidden
+			></p>
+			<div class="modal-actions break-modal-actions">
+				<button
+					id="break-delete"
+					class="btn btn-danger-ghost"
+					type="button"
+					hidden
+				>
+					Fjern pause
+				</button>
+				<button
+					class="btn btn-primary"
+					type="submit"
+				>
+					Lagre pause
+				</button>
+				<button
+					id="break-cancel"
+					class="btn btn-secondary"
+					type="button"
+				>
+					Avbryt
+				</button>
+			</div>
+		</form>
+	</dialog>
+
+		<script src="logic.js"></script>
+		<script src="app.js"></script>
 	</body>
 </html>

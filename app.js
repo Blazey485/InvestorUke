@@ -5,6 +5,7 @@
 	if (!L) return;
 
 	const STORAGE_KEY = "ungvakt:v1";
+	const THEME_KEY = "ungvakt:theme";
 	const DAYS = L.DAYS;
 	const VIEWS = ["age", "school", "work", "overview"];
 	const STEP_LABELS = {
@@ -67,6 +68,19 @@
 		schoolSummary: $("#school-summary"),
 		schoolList: $("#school-list"),
 		schoolSkip: $("#school-skip"),
+		breakAdd: $("#break-add"),
+		calendarBreakAdd: $("#calendar-break-add"),
+		breakDialog: $("#break-dialog"),
+		breakForm: $("#break-form"),
+		breakDialogTitle: $("#break-dialog-title"),
+		breakDialogText: $("#break-dialog-text"),
+		breakTitle: $("#break-title"),
+		breakDay: $("#break-day"),
+		breakStart: $("#break-start"),
+		breakEnd: $("#break-end"),
+		breakError: $("#break-error"),
+		breakDelete: $("#break-delete"),
+		breakCancel: $("#break-cancel"),
 
 		workForm: $("#work-form"),
 		workFormCard: $("#work-form-card"),
@@ -86,8 +100,12 @@
 		workSummary: $("#work-summary"),
 		workList: $("#work-list"),
 		workSkip: $("#work-skip"),
+		workGotJob: $("#work-got-job"),
+		workNotEmployedBadge: $("#work-not-employed-badge"),
 
 		overviewAgePill: $("#overview-age-pill"),
+		overviewNotEmployed: $("#overview-not-employed"),
+		overviewGotJob: $("#overview-got-job"),
 		weekEmpty: $("#week-empty"),
 		weekContent: $("#week-content"),
 		overviewWarnings: $("#overview-warnings"),
@@ -103,12 +121,14 @@
 		resetBtn: $("#reset-btn"),
 
 		toast: $("#toast"),
-		toastText: $("#toast-text")
+		toastText: $("#toast-text"),
+		themeToggle: $("#theme-toggle")
 	};
 
 	const lowerRadios = $$('input[name="lower-secondary"]');
 	let state = emptyState();
 	let editing = { school: null, work: null };
+	let editingBreak = null;
 	let selectedColor = {
 		school: DEFAULT_COLORS.school,
 		work: DEFAULT_COLORS.work
@@ -172,8 +192,12 @@
 		return {
 			age: null,
 			inLowerSecondary: false,
+			notEmployed: false,
 			school: [],
-			work: []
+			work: [],
+			breaks: [],
+			hiddenBreaks: [],
+			dismissedWarnings: []
 		};
 	}
 
@@ -184,6 +208,45 @@
 		toastTimer = window.setTimeout(() => {
 			el.toast.classList.remove("is-visible");
 		}, 2600);
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Tema                                                                */
+	/* ------------------------------------------------------------------ */
+
+	function preferredTheme() {
+		try {
+			const saved = window.localStorage.getItem(THEME_KEY);
+			if (saved === "dark" || saved === "light") return saved;
+		} catch (error) {
+			// Ignorer lagringsfeil.
+		}
+		return window.matchMedia &&
+			window.matchMedia("(prefers-color-scheme: dark)").matches
+			? "dark"
+			: "light";
+	}
+
+	function applyTheme(theme, options) {
+		const settings = options || {};
+		const dark = theme === "dark";
+		document.documentElement.dataset.theme = dark ? "dark" : "light";
+		if (el.themeToggle) {
+			const label = dark
+				? "Bytt til lys modus"
+				: "Bytt til mørk modus";
+			const iconName = dark ? "sun" : "moon";
+			el.themeToggle.setAttribute("aria-label", label);
+			el.themeToggle.setAttribute("title", label);
+			el.themeToggle.innerHTML = icon(iconName);
+		}
+		if (settings.save !== false) {
+			try {
+				window.localStorage.setItem(THEME_KEY, dark ? "dark" : "light");
+			} catch (error) {
+				// Ignorer lagringsfeil.
+			}
+		}
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -231,6 +294,30 @@
 		};
 	}
 
+	function sanitizeBreak(raw) {
+		if (!raw || typeof raw !== "object") return null;
+		const day = Number(raw.day);
+		const start =
+			typeof raw.start === "string" ? raw.start : "";
+		const end =
+			typeof raw.end === "string" ? raw.end : "";
+		if (!Number.isInteger(day) || day < 0 || day > 6)
+			return null;
+		if (L.validateEntry({ day, start, end })) return null;
+		return {
+			id:
+				typeof raw.id === "string" && raw.id
+					? raw.id
+					: makeId(),
+			day,
+			start,
+			end,
+			title: String(raw.title || "")
+				.trim()
+				.slice(0, 40)
+		};
+	}
+
 	function isIsoDate(value) {
 		return (
 			typeof value === "string" &&
@@ -265,14 +352,36 @@
 				.filter(Boolean)
 				.slice(0, 200);
 
+			const breaks = (
+				Array.isArray(data.breaks) ? data.breaks : []
+			)
+				.map(sanitizeBreak)
+				.filter(Boolean)
+				.slice(0, 200);
+			const hiddenBreaks = Array.isArray(data.hiddenBreaks)
+				? data.hiddenBreaks
+						.filter((id) => typeof id === "string")
+						.slice(0, 200)
+				: [];
+			const dismissedWarnings = Array.isArray(
+				data.dismissedWarnings
+			)
+				? data.dismissedWarnings
+						.filter((id) => typeof id === "string")
+						.slice(0, 200)
+				: [];
 			return {
 				age,
 				inLowerSecondary:
 					age >= 15 &&
 					age <= 17 &&
 					data.inLowerSecondary === true,
+				notEmployed: data.notEmployed === true,
 				school,
 				work,
+				breaks,
+				hiddenBreaks,
+				dismissedWarnings,
 				...(isIsoDate(data.vismaWeek)
 					? { vismaWeek: data.vismaWeek }
 					: {}),
@@ -331,12 +440,13 @@
 	}
 
 	function previewMessage(message) {
+		el.agePreview.classList.remove("is-prompt");
 		el.agePreview.classList.add("is-warning");
 		el.agePreview.innerHTML = `<span class="preview-placeholder">${escapeHtml(message)}</span>`;
 	}
 
 	function renderAgePreview(age, lowerChoice) {
-		el.agePreview.classList.remove("is-warning");
+		el.agePreview.classList.remove("is-warning", "is-prompt");
 
 		if (age === null || Number.isNaN(age)) {
 			el.agePreview.innerHTML =
@@ -366,6 +476,7 @@
 		const needsChoice =
 			(age === 15 || age === 16) && lowerChoice === null;
 		if (needsChoice) {
+			el.agePreview.classList.add("is-prompt");
 			el.agePreview.innerHTML =
 				'<span class="preview-placeholder">Ett spørsmål til: velg ja eller nei over slik at vi kan velge riktige regler.</span>';
 			return;
@@ -778,8 +889,10 @@
         <div class="entry-actions">
           ${
 						entry.locked
-							? `<span class="entry-lock" title="Låst – importert fra Visma" aria-label="Låst, importert fra Visma">${icon("lock")}</span>`
+							? `<span class="entry-lock" title="Låst – importert fra Visma" aria-label="Låst, importert fra Visma">${icon("lock")}</span>
+          <button class="icon-btn" type="button" data-action="duplicate-${type}" data-id="${escapeAttr(entry.id)}" aria-label="Dupliser ${escapeAttr(title)}, ${typeLabel} på ${dayName}" title="Dupliser">${icon("copy")}</button>`
 							: `<button class="icon-btn" type="button" data-action="edit-${type}" data-id="${escapeAttr(entry.id)}" aria-label="Rediger ${escapeAttr(title)}, ${typeLabel} på ${dayName}" title="Rediger">${icon("pencil")}</button>
+          <button class="icon-btn" type="button" data-action="duplicate-${type}" data-id="${escapeAttr(entry.id)}" aria-label="Dupliser ${escapeAttr(title)}, ${typeLabel} på ${dayName}" title="Dupliser">${icon("copy")}</button>
           <button class="icon-btn danger" type="button" data-action="delete-${type}" data-id="${escapeAttr(entry.id)}" aria-label="Fjern ${escapeAttr(title)}, ${typeLabel} på ${dayName}" title="Fjern">${icon("trash")}</button>`
 					}
         </div>
@@ -810,33 +923,281 @@
 			: "Lille fri";
 	}
 
-	/* Rader for én dag. På skolesiden vises tomrom mellom timer som «Pause». */
-	function rowsWithBreaks(dayEntries, type) {
-		if (type !== "school") {
-			return dayEntries
-				.map((entry) => entryRow(entry, type))
-				.join("");
-		}
-		let html = "";
+	function autoBreakId(day, start, end) {
+		return `auto:${day}:${start}-${end}`;
+	}
+
+	function breakTitle(item) {
+		const duration =
+			L.toMinutes(item.end) - L.toMinutes(item.start);
+		return item.title || breakLabel(duration);
+	}
+
+	function customBreaksForDay(day) {
+		return (state.breaks || [])
+			.filter((item) => Number(item.day) === Number(day))
+			.sort(
+				(a, b) =>
+					L.toMinutes(a.start) - L.toMinutes(b.start)
+			);
+	}
+
+	function autoBreaksForDay(day) {
+		const entries = sortedEntries(state.school).filter(
+			(entry) => Number(entry.day) === Number(day)
+		);
+		const hidden = new Set(state.hiddenBreaks || []);
+		const breaks = [];
 		let coveredUntil = null;
-		dayEntries.forEach((entry) => {
+
+		entries.forEach((entry) => {
 			const start = L.toMinutes(entry.start);
 			const end = L.toMinutes(entry.end);
-			if (coveredUntil !== null && start > coveredUntil) {
-				html += `
-      <div class="break-row">
-        <span class="break-label">${breakLabel(start - coveredUntil)}</span>
-        <span class="entry-time">${L.fromMinutes(coveredUntil)}–${L.fromMinutes(start)}</span>
-        <span class="entry-duration">${L.formatDuration(start - coveredUntil)}</span>
-      </div>`;
+			if (
+				coveredUntil !== null &&
+				start > coveredUntil
+			) {
+				const id = autoBreakId(
+					day,
+					L.fromMinutes(coveredUntil),
+					L.fromMinutes(start)
+				);
+				if (!hidden.has(id)) {
+					breaks.push({
+						id,
+						auto: true,
+						day: Number(day),
+						start: L.fromMinutes(coveredUntil),
+						end: L.fromMinutes(start),
+						title: breakLabel(start - coveredUntil)
+					});
+				}
 			}
-			html += entryRow(entry, type);
 			coveredUntil =
 				coveredUntil === null
 					? end
 					: Math.max(coveredUntil, end);
 		});
-		return html;
+
+		return breaks;
+	}
+
+	function breaksForDay(day) {
+		return [...autoBreaksForDay(day), ...customBreaksForDay(day)]
+			.sort(
+				(a, b) =>
+					L.toMinutes(a.start) - L.toMinutes(b.start)
+			);
+	}
+
+	function findBreakById(id) {
+		const custom = (state.breaks || []).find(
+			(item) => item.id === id
+		);
+		if (custom) return custom;
+		for (let day = 0; day < 7; day += 1) {
+			const auto = autoBreaksForDay(day).find(
+				(item) => item.id === id
+			);
+			if (auto) return auto;
+		}
+		return null;
+	}
+
+	function hideAutoBreak(id) {
+		if (!id) return;
+		state.hiddenBreaks = Array.from(
+			new Set([...(state.hiddenBreaks || []), id])
+		);
+	}
+
+	function hideAutoBreaksOverlapping(day, start, end) {
+		const startMin = L.toMinutes(start);
+		const endMin = L.toMinutes(end);
+		if (startMin == null || endMin == null) return;
+		autoBreaksForDay(day).forEach((item) => {
+			if (
+				L.toMinutes(item.start) < endMin &&
+				L.toMinutes(item.end) > startMin
+			) {
+				hideAutoBreak(item.id);
+			}
+		});
+	}
+
+	function showBreakError(message) {
+		if (!el.breakError) return;
+		el.breakError.textContent = message;
+		el.breakError.hidden = false;
+	}
+
+	function hideBreakError() {
+		if (el.breakError) el.breakError.hidden = true;
+	}
+
+	function openBreakDialog(options) {
+		const settings = options || {};
+		if (!el.breakDialog) return;
+
+		editingBreak = settings.item || null;
+		const item = editingBreak;
+		const today = (new Date().getDay() + 6) % 7;
+		const fallbackDay = today <= 4 ? today : 0;
+		const start = item ? item.start : "10:00";
+		const end = item
+			? item.end
+			: L.fromMinutes(Math.min(L.toMinutes(start) + 15, 23 * 60 + 45));
+
+		el.breakTitle.value =
+			item && !item.auto ? item.title || "" : "";
+		el.breakTitle.placeholder = item
+			? breakTitle(item)
+			: "f.eks. Lunsj";
+		el.breakDay.value = String(
+			item ? Number(item.day) : fallbackDay
+		);
+		el.breakStart.value = start;
+		el.breakEnd.value = end;
+		el.breakDialogTitle.textContent = item
+			? "Rediger pause"
+			: "Legg til pause";
+		el.breakDialogText.textContent = item
+			? "Endre navn eller tidspunkt, eller fjern pausen."
+			: "Legg inn en pause mellom skoleøktene. Navnet er valgfritt – ellers velger vi «Lille fri» eller «Store fri» etter lengden.";
+		el.breakDelete.hidden = !item;
+		hideBreakError();
+
+		if (typeof el.breakDialog.showModal === "function") {
+			if (!el.breakDialog.open) el.breakDialog.showModal();
+			el.breakTitle.focus();
+		} else {
+			el.breakDialog.setAttribute("open", "");
+		}
+	}
+
+	function closeBreakDialog() {
+		if (!el.breakDialog) return;
+		if (
+			el.breakDialog.open &&
+			typeof el.breakDialog.close === "function"
+		) {
+			el.breakDialog.close();
+		} else {
+			el.breakDialog.removeAttribute("open");
+		}
+		editingBreak = null;
+	}
+
+	function deleteBreakById(id) {
+		const item = findBreakById(id);
+		if (!item) return;
+		if (item.auto) {
+			hideAutoBreak(item.id);
+		} else {
+			state.breaks = (state.breaks || []).filter(
+				(entry) => entry.id !== item.id
+			);
+		}
+		saveState();
+		renderAll();
+		toast("Pausen er fjernet.");
+	}
+
+	function handleBreakSubmit(event) {
+		event.preventDefault();
+		const day = Number(el.breakDay.value);
+		const start = el.breakStart.value;
+		const end = el.breakEnd.value;
+		const error = L.validateEntry({ day, start, end });
+		if (error) {
+			showBreakError(error);
+			return;
+		}
+
+		const title = el.breakTitle.value.trim().slice(0, 40);
+		const editingId =
+			editingBreak && !editingBreak.auto
+				? editingBreak.id
+				: null;
+		const oldAutoId =
+			editingBreak && editingBreak.auto
+				? editingBreak.id
+				: null;
+
+		if (oldAutoId) hideAutoBreak(oldAutoId);
+		hideAutoBreaksOverlapping(day, start, end);
+
+		const payload = {
+			id: editingId || makeId(),
+			day,
+			start,
+			end,
+			title
+		};
+
+		if (editingId) {
+			state.breaks = (state.breaks || []).map((item) =>
+				item.id === editingId ? payload : item
+			);
+		} else {
+			state.breaks = [...(state.breaks || []), payload];
+		}
+
+		saveState();
+		renderAll();
+		closeBreakDialog();
+		toast(editingId || oldAutoId ? "Pausen er oppdatert." : "Pausen er lagt til.");
+	}
+
+	function breakRow(item) {
+		const start = L.toMinutes(item.start);
+		const end = L.toMinutes(item.end);
+		const title = breakTitle(item);
+		return `
+      <div class="break-row">
+        <span class="break-label">${escapeHtml(title)}</span>
+        <span class="entry-time">${L.fromMinutes(start)}–${L.fromMinutes(end)}</span>
+        <span class="entry-duration">${L.formatDuration(end - start)}</span>
+        <div class="break-actions">
+          <button class="icon-btn" type="button" data-action="edit-break" data-id="${escapeAttr(item.id)}" aria-label="Rediger ${escapeAttr(title)}" title="Rediger">${icon("pencil")}</button>
+          <button class="icon-btn danger" type="button" data-action="delete-break" data-id="${escapeAttr(item.id)}" aria-label="Fjern ${escapeAttr(title)}" title="Fjern">${icon("trash")}</button>
+        </div>
+      </div>
+    `;
+	}
+
+	/* Rader for én dag. På skolesiden vises tomrom mellom timer som «Pause». */
+	function rowsWithBreaks(dayEntries, type, day) {
+		if (type !== "school") {
+			return dayEntries
+				.map((entry) => entryRow(entry, type))
+				.join("");
+		}
+
+		const timeline = [
+			...dayEntries.map((entry) => ({
+				kind: "entry",
+				start: L.toMinutes(entry.start),
+				entry
+			})),
+			...breaksForDay(day).map((item) => ({
+				kind: "break",
+				start: L.toMinutes(item.start),
+				item
+			}))
+		].sort(
+			(a, b) =>
+				a.start - b.start ||
+				(a.kind === "entry" ? -1 : 1)
+		);
+
+		return timeline
+			.map((piece) =>
+				piece.kind === "entry"
+					? entryRow(piece.entry, type)
+					: breakRow(piece.item)
+			)
+			.join("");
 	}
 
 	function schoolDayRange(dayEntries) {
@@ -852,7 +1213,10 @@
 	function renderEntryList(type) {
 		const entries =
 			type === "school" ? state.school : state.work;
-		if (!entries.length) return emptyListMarkup(type);
+		const hasBreaks =
+			type === "school" && (state.breaks || []).length > 0;
+		if (!entries.length && !hasBreaks)
+			return emptyListMarkup(type);
 
 		const rules = L.rulesForAge(
 			state.age,
@@ -869,7 +1233,10 @@
 			const dayEntries = sorted.filter(
 				(entry) => Number(entry.day) === day
 			);
-			if (!dayEntries.length) continue;
+			const dayBreaks =
+				type === "school" ? breaksForDay(day) : [];
+			if (!dayEntries.length && !dayBreaks.length)
+				continue;
 
 			const total = minutesByDay[day];
 			let totalLabel = L.formatDuration(total);
@@ -886,13 +1253,38 @@
 				)} maks</span>`;
 			}
 
+			let rangeText = "";
+			if (type === "school") {
+				const rangeItems = dayEntries.length
+					? dayEntries
+					: dayBreaks;
+				if (rangeItems.length) {
+					rangeText =
+						dayEntries.length
+							? schoolDayRange(dayEntries)
+							: `${L.fromMinutes(
+									Math.min(
+										...rangeItems.map((item) =>
+											L.toMinutes(item.start)
+										)
+									)
+								)}–${L.fromMinutes(
+									Math.max(
+										...rangeItems.map((item) =>
+											L.toMinutes(item.end)
+										)
+									)
+								)}`;
+				}
+			}
+
 			html += `
         <div class="day-group">
           <div class="day-group-head">
-            <h3>${DAYS[day].long}${type === "school" ? ` <span class="day-range">· ${schoolDayRange(dayEntries)}</span>` : ""}</h3>
+            <h3>${DAYS[day].long}${rangeText ? ` <span class="day-range">· ${rangeText}</span>` : ""}</h3>
             <span class="day-total${over ? " is-over" : ""}">${totalLabel}</span>
           </div>
-          ${rowsWithBreaks(dayEntries, type)}
+          ${rowsWithBreaks(dayEntries, type, day)}
         </div>
       `;
 		}
@@ -908,6 +1300,7 @@
 			state.school.map((entry) => Number(entry.day))
 		).size;
 		const count = state.school.length;
+		const breakCount = (state.breaks || []).length;
 
 		updateVismaControls();
 		el.schoolTotal.textContent = L.formatDuration(total);
@@ -917,7 +1310,9 @@
 					"dag",
 					"dager"
 				)}`
-			: "Ingen timer ennå";
+			: breakCount
+				? `${breakCount} ${plural(breakCount, "pause", "pauser")}`
+				: "Ingen timer ennå";
 		el.schoolList.innerHTML = renderEntryList("school");
 	}
 
@@ -1334,6 +1729,17 @@
 		el.workFormHint.hidden = false;
 	}
 
+	function setNotEmployed(value) {
+		state.notEmployed = value === true;
+		if (state.notEmployed) {
+			state.work = [];
+			editing.work = null;
+			resetWorkForm();
+		}
+		saveState();
+		renderAll();
+	}
+
 	function renderWorkView() {
 		const total = L.minutesByDay(state.work).reduce(
 			(sum, value) => sum + value,
@@ -1347,7 +1753,13 @@
 		el.workTotal.textContent = L.formatDuration(total);
 		el.workSummary.textContent = count
 			? `${count} ${plural(count, "vakt", "vakter")} · ${dayCount} ${plural(dayCount, "dag", "dager")}`
-			: "Ingen vakter ennå";
+			: state.notEmployed
+				? "Ikke ansatt"
+				: "Ingen vakter ennå";
+		if (el.workNotEmployedBadge)
+			el.workNotEmployedBadge.hidden = !state.notEmployed || count > 0;
+		if (el.workGotJob)
+			el.workGotJob.hidden = !state.notEmployed || count > 0;
 		el.workList.innerHTML = renderEntryList("work");
 		renderWorkLimit();
 		renderWorkFormHint();
@@ -1395,6 +1807,7 @@
 			});
 		}
 
+		state.notEmployed = false;
 		saveState();
 		editing.work = null;
 		resetWorkForm({ keepDay: true, keepTimes: true });
@@ -1459,6 +1872,28 @@
 		);
 	}
 
+	function duplicateEntry(type, id) {
+		const list = state[type];
+		const index = list.findIndex((item) => item.id === id);
+		if (index < 0) return;
+		const source = list[index];
+		const copy = {
+			...source,
+			id: makeId(),
+			locked: false,
+			importedFromVisma: false
+		};
+		list.splice(index + 1, 0, copy);
+		if (type === "work") state.notEmployed = false;
+		saveState();
+		renderAll();
+		toast(
+			type === "school"
+				? "Timen er duplisert."
+				: "Vakten er duplisert."
+		);
+	}
+
 	function handleEntryClick(event) {
 		const button = event.target.closest(
 			"button[data-action]"
@@ -1469,11 +1904,21 @@
 		const id = button.dataset.id;
 
 		if (action === "edit-school") startSchoolEdit(id);
+		else if (action === "duplicate-school")
+			duplicateEntry("school", id);
 		else if (action === "delete-school")
 			deleteEntry("school", id);
 		else if (action === "edit-work") startWorkEdit(id);
+		else if (action === "duplicate-work")
+			duplicateEntry("work", id);
 		else if (action === "delete-work")
 			deleteEntry("work", id);
+		else if (action === "edit-break") {
+			const item = findBreakById(id);
+			if (item) openBreakDialog({ item });
+		} else if (action === "delete-break") {
+			deleteBreakById(id);
+		}
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -1519,6 +1964,14 @@
           <h3>${escapeHtml(warning.title)}</h3>
           <p>${escapeHtml(warning.message)}</p>
         </div>
+        <button
+          type="button"
+          class="icon-btn alert-dismiss"
+          data-action="dismiss-warning"
+          data-id="${escapeAttr(warning.id)}"
+          aria-label="Fjern varsel: ${escapeAttr(warning.title)}"
+          title="Fjern varsel"
+        >${icon("x")}</button>
       </article>
     `;
 	}
@@ -1526,21 +1979,31 @@
 	function renderWarnings(result) {
 		const hasSchool = state.school.length > 0;
 		const hasWork = state.work.length > 0;
+		const dismissed = new Set(state.dismissedWarnings || []);
+		const warnings = result.warnings.filter(
+			(warning) => !dismissed.has(warning.id)
+		);
+		const errorCount = warnings.filter(
+			(warning) => warning.severity === "error"
+		).length;
+		const warningCount = warnings.filter(
+			(warning) => warning.severity === "warning"
+		).length;
 		const blocks = [];
 
-		if (result.errorCount > 0) {
+		if (errorCount > 0) {
 			blocks.push(
 				statusBanner(
 					"error",
-					`${result.errorCount} ${plural(result.errorCount, "ting", "ting")} må rettes`,
+					`${errorCount} ${plural(errorCount, "ting", "ting")} må rettes`,
 					"Rett de røde punktene under for å holde deg innenfor reglene for alderen din."
 				)
 			);
-		} else if (result.warningCount > 0) {
+		} else if (warningCount > 0) {
 			blocks.push(
 				statusBanner(
 					"warning",
-					`${result.warningCount} ${plural(result.warningCount, "ting", "ting")} å sjekke`,
+					`${warningCount} ${plural(warningCount, "ting", "ting")} å sjekke`,
 					"Ingenting er feil, men dette er verdt å ta en titt på."
 				)
 			);
@@ -1565,7 +2028,7 @@
 			);
 		}
 
-		if (!hasWork) {
+		if (!hasWork && !state.notEmployed) {
 			blocks.push(
 				statusBanner(
 					"info",
@@ -1576,8 +2039,19 @@
 			);
 		}
 
-		for (const warning of result.warnings) {
+		for (const warning of warnings) {
 			blocks.push(warningCard(warning));
+		}
+
+		if (
+			result.warnings.length > 0 &&
+			warnings.length < result.warnings.length
+		) {
+			blocks.push(`
+        <div class="warnings-actions">
+          <button type="button" class="text-link" data-action="restore-warnings">Vis skjulte varsler igjen</button>
+        </div>
+      `);
 		}
 
 		el.overviewWarnings.innerHTML = blocks.join("");
@@ -1709,20 +2183,28 @@
 				items.push({ ...entry, ...interval, type: "work" });
 		}
 
-		if (!items.length) {
+		const customBreaks = state.breaks || [];
+		if (!items.length && !customBreaks.length) {
 			el.calendar.innerHTML = "";
 			return;
 		}
 
+		const rangeItems = [
+			...items,
+			...customBreaks.map((item) => ({
+				start: L.toMinutes(item.start),
+				end: L.toMinutes(item.end)
+			}))
+		];
 		const defaultStart = 7 * 60;
 		const defaultEnd = 21 * 60;
 		let rangeStart = Math.min(
 			defaultStart,
-			...items.map((item) => item.start)
+			...rangeItems.map((item) => item.start)
 		);
 		let rangeEnd = Math.max(
 			defaultEnd,
-			...items.map((item) => item.end)
+			...rangeItems.map((item) => item.end)
 		);
 		rangeStart = Math.max(
 			0,
@@ -1737,13 +2219,17 @@
 		const conflictDays = new Set(
 			result.conflicts.map((conflict) => conflict.day)
 		);
+		const todayIndex = (new Date().getDay() + 6) % 7;
 
 		const headCells = DAYS.map((day, index) => {
 			const weekend = index >= 5 ? " is-weekend" : "";
+			const today = index === todayIndex ? " is-today" : "";
 			const dot = conflictDays.has(index)
 				? '<span class="cal-conflict-dot" title="Skole og jobb overlapper" aria-label="Kollisjon"></span>'
 				: "";
-			return `<div class="cal-day-head${weekend}">${day.short}${dot}</div>`;
+			const ariaCurrent =
+				index === todayIndex ? ' aria-current="date"' : "";
+			return `<div class="cal-day-head${weekend}${today}"${ariaCurrent}>${day.long}${dot}</div>`;
 		}).join("");
 
 		let timeLabels = "";
@@ -1801,11 +2287,19 @@
               data-type="${item.type}"
               data-range-start="${rangeStart}"
             >
+              <div class="cal-block-actions">
+                <button type="button" class="cal-block-action" data-action="duplicate-${item.type}" data-id="${escapeAttr(item.id)}" aria-label="Dupliser ${escapeAttr(title)}" title="Dupliser">${icon("copy")}</button>
+                ${
+									!item.locked
+										? `<button type="button" class="cal-block-action cal-block-delete" data-action="delete-${item.type}" data-id="${escapeAttr(item.id)}" aria-label="Fjern ${escapeAttr(title)}" title="Fjern">${icon("x")}</button>`
+										: ""
+								}
+              </div>
               <span class="cal-block-title">${escapeHtml(title)}</span>
               <span class="cal-block-time">${L.fromMinutes(item.start)}–${L.fromMinutes(
 								item.end
 							)}</span>
-              ${blockHeight >= 50 && metaText(item, false) ? `<span class="cal-block-meta">${escapeHtml(metaText(item, false))}</span>` : ""}
+              ${blockHeight >= 42 && metaText(item, false) ? `<span class="cal-block-meta">${escapeHtml(metaText(item, false))}</span>` : ""}
             </div>
           `;
 				})
@@ -1828,26 +2322,36 @@
 				})
 				.join("");
 
-			/* Tomrom mellom skoletimer vises som «Pause». */
-			let breaks = "";
-			let coveredUntil = null;
-			dayItems
-				.filter((item) => item.type === "school")
-				.forEach((item) => {
-					if (
-						coveredUntil !== null &&
-						item.start > coveredUntil
-					) {
-						const gap = item.start - coveredUntil;
-						breaks += `<div class="cal-break${gap < 14 ? " is-tiny" : ""}" style="top:${coveredUntil - rangeStart}px;height:${gap}px" aria-hidden="true"><span>${breakLabel(gap)}</span></div>`;
-					}
-					coveredUntil =
-						coveredUntil === null
-							? item.end
-							: Math.max(coveredUntil, item.end);
-				});
+			/* Tomrom mellom skoletimer og egne pauser vises som «Pause». */
+			const breaks = breaksForDay(index)
+				.map((item) => {
+					const top = L.toMinutes(item.start) - rangeStart;
+					const breakHeight =
+						L.toMinutes(item.end) -
+						L.toMinutes(item.start);
+					const tiny = breakHeight < 18;
+					const title = breakTitle(item);
+					const label = `${day.long} · ${title} · ${item.start}–${item.end}.`;
+					return `
+            <div
+              class="cal-break${tiny ? " is-tiny" : ""}"
+              style="top:${top}px;height:${breakHeight}px"
+              role="group"
+              aria-label="${escapeAttr(label)}"
+              title="${escapeAttr(label)}"
+              data-break-id="${escapeAttr(item.id)}"
+            >
+              <span>${escapeHtml(title)}</span>
+              <div class="cal-break-actions">
+                <button type="button" class="cal-break-action" data-action="edit-break" data-id="${escapeAttr(item.id)}" aria-label="Rediger ${escapeAttr(title)}" title="Rediger">${icon("pencil")}</button>
+                <button type="button" class="cal-break-action cal-break-delete" data-action="delete-break" data-id="${escapeAttr(item.id)}" aria-label="Fjern ${escapeAttr(title)}" title="Fjern">${icon("x")}</button>
+              </div>
+            </div>
+          `;
+				})
+				.join("");
 
-			return `<div class="cal-col${index >= 5 ? " is-weekend" : ""}">${breaks}${blocks}${overlays}</div>`;
+			return `<div class="cal-col${index >= 5 ? " is-weekend" : ""}${index === todayIndex ? " is-today" : ""}" data-day="${index}" data-range-start="${rangeStart}">${breaks}${blocks}${overlays}</div>`;
 		}).join("");
 
 		el.calendar.innerHTML = `
@@ -1867,6 +2371,56 @@
 	/* ------------------------------------------------------------------ */
 	/* Dra og endre størrelse på kalenderblokker                           */
 	/* ------------------------------------------------------------------ */
+
+	function prefillFromCalendar(event, col) {
+		const day = Number(col.dataset.day);
+		if (!Number.isInteger(day) || day < 0 || day > 6) return;
+		const rect = col.getBoundingClientRect();
+		const rangeStart = Number(col.dataset.rangeStart || 7 * 60);
+		const cal = col.closest(".calendar");
+		const height =
+			parseFloat(
+				cal?.style.getPropertyValue("--cal-height") || "0"
+			) ||
+			parseFloat(
+				getComputedStyle(cal || col).getPropertyValue("--cal-height") ||
+					"0"
+			) ||
+			rect.height ||
+			840;
+		const minutesFromTop = (event.clientY - rect.top) / height;
+		let start = L.snapMinutes(rangeStart + minutesFromTop * height);
+		start = L.clamp(start, 0, L.MINUTES_PER_DAY - 15);
+		let end = L.clamp(start + 60, start + 15, L.MINUTES_PER_DAY);
+		end = L.snapMinutes(end);
+
+		const targetType =
+			state.notEmployed || !state.school.length ? "school" : "work";
+		const type = targetType === "work" ? "work" : "school";
+		if (type === "work") {
+			editing.work = null;
+			resetWorkForm({ keepDay: true, keepTimes: true });
+			el.workDay.value = String(day);
+			el.workStart.value = L.fromMinutes(start);
+			el.workEnd.value = L.fromMinutes(end);
+			updateWorkFormMode();
+			renderWorkFormHint();
+			showView("work");
+			el.workTitle.focus();
+			toast("Tidspunkt valgt i kalenderen. Fyll ut vakten.");
+		} else {
+			editing.school = null;
+			resetSchoolForm({ keepDay: true, keepTimes: true });
+			el.schoolDay.value = String(day);
+			el.schoolStart.value = L.fromMinutes(start);
+			el.schoolEnd.value = L.fromMinutes(end);
+			updateSchoolFormMode();
+			renderSchoolFormHint();
+			showView("school");
+			el.schoolTitle.focus();
+			toast("Tidspunkt valgt i kalenderen. Fyll ut timen.");
+		}
+	}
 
 	function getBlockEdgeMode(block, clientY) {
 		const rect = block.getBoundingClientRect();
@@ -1961,6 +2515,7 @@
 	function handleCalendarPointerDown(event) {
 		if (event.pointerType === "mouse" && event.button !== 0)
 			return;
+		if (event.target.closest(".cal-block-action")) return;
 		const block = event.target.closest(
 			".cal-block[data-id]"
 		);
@@ -2272,11 +2827,16 @@
 		if (!result) return;
 
 		el.overviewAgePill.textContent = `Alder ${state.age} · ${groupLabel(result.rules, state.age)}`;
+		if (el.overviewNotEmployed)
+			el.overviewNotEmployed.hidden = !state.notEmployed || state.work.length > 0;
+		if (el.overviewGotJob)
+			el.overviewGotJob.hidden = !state.notEmployed || state.work.length > 0;
 
 		const hasSchool = state.school.length > 0;
 		const hasWork = state.work.length > 0;
+		const hasBreaks = (state.breaks || []).length > 0;
 
-		if (!hasSchool && !hasWork) {
+		if (!hasSchool && !hasWork && !hasBreaks) {
 			el.weekEmpty.hidden = false;
 			el.weekContent.hidden = true;
 		} else {
@@ -2428,7 +2988,9 @@
 
 		if (
 			settings.confirmReplace &&
-			(state.school.length > 0 || state.work.length > 0) &&
+			(state.school.length > 0 ||
+				state.work.length > 0 ||
+				(state.breaks || []).length > 0) &&
 			!window.confirm(
 				"Erstatte nåværende timeplan med demouken?"
 			)
@@ -2440,6 +3002,7 @@
 		state = {
 			age: demo.age,
 			inLowerSecondary: false,
+			notEmployed: false,
 			school: demo.school.map((entry) => ({
 				...entry,
 				color: entryColor(entry, "school")
@@ -2447,7 +3010,10 @@
 			work: demo.work.map((entry) => ({
 				...entry,
 				color: entryColor(entry, "work")
-			}))
+			})),
+			breaks: [],
+			hiddenBreaks: [],
+			dismissedWarnings: []
 		};
 		editing = { school: null, work: null };
 		saveState();
@@ -2467,7 +3033,7 @@
 	function resetEverything() {
 		if (
 			!window.confirm(
-				"Slette alderen din og alle skole- og jobboppføringer?"
+				"Slette alderen din og alle oppføringer (skole, jobb og pauser)?"
 			)
 		)
 			return;
@@ -2538,6 +3104,54 @@
 			showView("work")
 		);
 
+		/* Pauser */
+		if (el.breakAdd) {
+			el.breakAdd.addEventListener("click", () =>
+				openBreakDialog()
+			);
+		}
+		if (el.calendarBreakAdd) {
+			el.calendarBreakAdd.addEventListener("click", () =>
+				openBreakDialog()
+			);
+		}
+		if (el.breakForm) {
+			el.breakForm.addEventListener(
+				"submit",
+				handleBreakSubmit
+			);
+		}
+		if (el.breakCancel) {
+			el.breakCancel.addEventListener("click", () =>
+				closeBreakDialog()
+			);
+		}
+		if (el.breakDelete) {
+			el.breakDelete.addEventListener("click", () => {
+				if (!editingBreak) return;
+				deleteBreakById(editingBreak.id);
+				closeBreakDialog();
+			});
+		}
+		["break-title", "break-start", "break-end"].forEach(
+			(id) => {
+				const input = document.getElementById(id);
+				if (input)
+					input.addEventListener("input", hideBreakError);
+			}
+		);
+		if (el.breakDay) {
+			el.breakDay.addEventListener(
+				"change",
+				hideBreakError
+			);
+		}
+		if (el.breakDialog) {
+			el.breakDialog.addEventListener("close", () => {
+				editingBreak = null;
+			});
+		}
+
 		setupTimeInputs();
 		setupOutdatedDialog();
 		renderWeekLabel();
@@ -2576,9 +3190,38 @@
 			}
 		);
 		el.workList.addEventListener("click", handleEntryClick);
-		el.workSkip.addEventListener("click", () =>
-			showView("overview")
-		);
+		el.workSkip.addEventListener("click", () => {
+			if (
+				state.work.length > 0 &&
+				!window.confirm(
+					"Fjerne alle arbeidsvakter og merke deg som ikke ansatt?"
+				)
+			) {
+				return;
+			}
+			state.work = [];
+			state.notEmployed = true;
+			editing.work = null;
+			resetWorkForm();
+			saveState();
+			renderAll();
+			toast("Satt som ikke ansatt. Arbeidsvakter er fjernet.");
+			showView("overview");
+		});
+		if (el.workGotJob) {
+			el.workGotJob.addEventListener("click", () => {
+				setNotEmployed(false);
+				toast("Ikke lenger markert som ikke ansatt.");
+				showView("work");
+			});
+		}
+		if (el.overviewGotJob) {
+			el.overviewGotJob.addEventListener("click", () => {
+				setNotEmployed(false);
+				toast("Ikke lenger markert som ikke ansatt.");
+				showView("work");
+			});
+		}
 
 		/* Farger */
 		[el.schoolColors, el.workColors].forEach((picker) => {
@@ -2600,6 +3243,68 @@
 		}
 
 		/* Oversikt */
+		el.overviewWarnings.addEventListener("click", (event) => {
+			const dismiss = event.target.closest(
+				'button[data-action="dismiss-warning"]'
+			);
+			if (dismiss) {
+				const id = dismiss.dataset.id;
+				if (!id) return;
+				const dismissed = new Set(state.dismissedWarnings || []);
+				dismissed.add(id);
+				state.dismissedWarnings = Array.from(dismissed);
+				saveState();
+				renderOverviewView();
+				return;
+			}
+			const restore = event.target.closest(
+				'button[data-action="restore-warnings"]'
+			);
+			if (restore) {
+				state.dismissedWarnings = [];
+				saveState();
+				renderOverviewView();
+			}
+		});
+		el.calendar.addEventListener("click", (event) => {
+			const button = event.target.closest(
+				".cal-block-action[data-action], .cal-break-action[data-action]"
+			);
+			if (button) {
+				event.preventDefault();
+				event.stopPropagation();
+				const action = button.dataset.action;
+				const id = button.dataset.id;
+				if (action === "delete-school") deleteEntry("school", id);
+				else if (action === "delete-work") deleteEntry("work", id);
+				else if (action === "duplicate-school")
+					duplicateEntry("school", id);
+				else if (action === "duplicate-work")
+					duplicateEntry("work", id);
+				else if (action === "edit-break") {
+					const item = findBreakById(id);
+					if (item) openBreakDialog({ item });
+				} else if (action === "delete-break") {
+					deleteBreakById(id);
+				}
+				return;
+			}
+
+			if (dragState) return;
+			const breakItem = event.target.closest(
+				".cal-break[data-break-id]"
+			);
+			if (breakItem) {
+				const item = findBreakById(breakItem.dataset.breakId);
+				if (item) openBreakDialog({ item });
+				return;
+			}
+			const col = event.target.closest(".cal-col[data-day]");
+			if (!col) return;
+			if (event.target.closest(".cal-block, .conflict-overlay"))
+				return;
+			prefillFromCalendar(event, col);
+		});
 		el.calendar.addEventListener(
 			"pointermove",
 			handleCalendarHoverMove
@@ -2609,6 +3314,14 @@
 			handleCalendarPointerDown
 		);
 		el.resetBtn.addEventListener("click", resetEverything);
+
+		if (el.themeToggle) {
+			el.themeToggle.addEventListener("click", () => {
+				const dark =
+					document.documentElement.dataset.theme === "dark";
+				applyTheme(dark ? "light" : "dark");
+			});
+		}
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -2616,6 +3329,7 @@
 	/* ------------------------------------------------------------------ */
 
 	function init() {
+		applyTheme(preferredTheme());
 		state = loadState();
 		buildColorPickers();
 		setLowerSecondaryChoice(

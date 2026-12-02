@@ -865,36 +865,66 @@
 				const start = String(item.startTime || "");
 				const end = String(item.endTime || "");
 				if (validateEntry({ day, start, end })) return;
-				const rooms = [item.mainRoom]
-					.concat(
-						Array.isArray(item.locations)
-							? item.locations
-							: []
-					)
-					.filter(
-						(value) =>
-							typeof value === "string" && value.trim()
-					);
-				const teachers =
-					Array.isArray(item.teachers) &&
-					item.teachers.length
-						? item.teachers
-						: [item.teacherName];
+				const roomNames = [];
+				const pushRoom = (value) => {
+					if (typeof value === "string" && value.trim()) {
+						roomNames.push(value.trim());
+						return;
+					}
+					if (value && typeof value === "object") {
+						const name = String(
+							value.name ||
+								value.roomName ||
+								value.locationName ||
+								value.shortName ||
+								""
+						).trim();
+						if (name) roomNames.push(name);
+					}
+				};
+				pushRoom(item.mainRoom);
+				if (Array.isArray(item.rooms)) item.rooms.forEach(pushRoom);
+				if (Array.isArray(item.locations)) item.locations.forEach(pushRoom);
+
+				const teacherNames = [];
+				const pushTeacher = (value) => {
+					if (typeof value === "string" && value.trim()) {
+						teacherNames.push(value.trim());
+						return;
+					}
+					if (value && typeof value === "object") {
+						const name =
+							[value.firstName, value.lastName]
+								.filter(
+									(part) =>
+										typeof part === "string" && part.trim()
+								)
+								.join(" ")
+								.trim() ||
+							String(
+								value.name ||
+									value.displayName ||
+									value.teacherName ||
+									value.fullName ||
+									""
+							).trim();
+						if (name) teacherNames.push(name);
+					}
+				};
+				if (Array.isArray(item.teachers)) item.teachers.forEach(pushTeacher);
+				if (Array.isArray(item.teacherNames)) item.teacherNames.forEach(pushTeacher);
+				pushTeacher(item.teacherName);
+				pushTeacher(item.teacher);
+				pushTeacher(item.employeeName);
+
 				slots.push({
 					title: vismaTitle(item),
 					day,
 					start,
 					end,
 					color: normalizeHexColor(item.colour),
-					room: rooms.length
-						? rooms[0].trim().slice(0, 40)
-						: "",
-					teacher: teachers
-						.filter(
-							(value) =>
-								typeof value === "string" && value.trim()
-						)
-						.map((value) => value.trim())
+					room: roomNames.length ? roomNames[0].slice(0, 40) : "",
+					teacher: [...new Set(teacherNames)]
 						.join(", ")
 						.slice(0, 60)
 				});
