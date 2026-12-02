@@ -3255,3 +3255,54 @@ body.is-calendar-dragging {
 .break-modal-actions #break-delete {
   margin-right: auto;
 }
+
+/* Last ned timeplanfilen (bokmerke-dialog) */
+.bookmarklet-modal {
+  width: min(520px, calc(100% - 32px));
+}
+
+.bookmarklet-steps {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--muted, #667085);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.bookmarklet-steps li {
+  margin-bottom: 8px;
+}
+
+.bookmarklet-steps strong {
+  color: var(--ink, #101828);
+}
+
+.bookmarklet-drag {
+  display: inline-flex;
+  margin-top: 8px;
+  cursor: grab;
+  text-decoration: none;
+}
+
+.bookmarklet-drag:active {
+  cursor: grabbing;
+}
+
+.bookmarklet-modal .bookmarklet-note {
+  font-size: 12.5px;
+}
+
+.bookmarklet-fallback {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+
+.bookmarklet-fallback summary {
+  cursor: pointer;
+  color: var(--ink, #101828);
+  font-weight: 600;
+}
+
+.bookmarklet-fallback p {
+  margin: 8px 0;
+}

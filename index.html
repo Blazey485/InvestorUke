@@ -146,6 +146,12 @@
 				<path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path>
 			</symbol>
 			<symbol
+				id="i-download"
+				viewBox="0 0 24 24"
+			>
+				<path d="M12 4v12M7 11l5 5 5-5M4 20h16"></path>
+			</symbol>
+			<symbol
 				id="i-plus"
 				viewBox="0 0 24 24"
 			>
@@ -620,6 +626,21 @@
 								<use href="#i-upload"></use>
 							</svg>
 							Importer fra Visma
+						</button>
+						<button
+							id="visma-download"
+							class="btn btn-secondary"
+							type="button"
+							title="Slik laster du ned timeplanfilen fra Visma"
+						>
+							<svg
+								class="icon"
+								viewBox="0 0 24 24"
+								aria-hidden="true"
+							>
+								<use href="#i-download"></use>
+							</svg>
+							Last ned timeplan filen
 						</button>
 						<span class="import-hint">
 							Last opp timeplanen som .json-fil. Importerte timer er låst og kan ikke flyttes eller redigeres.
@@ -1468,6 +1489,85 @@
 				type="button"
 			>
 				Fortsett med denne ukeplanen
+			</button>
+		</div>
+	</dialog>
+
+	<dialog
+		id="bookmarklet-dialog"
+		class="modal bookmarklet-modal"
+		aria-labelledby="bookmarklet-title"
+	>
+		<h2 id="bookmarklet-title">Last ned timeplanen fra Visma</h2>
+		<p>
+			UngVakt kan ikke hente timeplanen din direkte fra Visma.
+			I stedet bruker du et bokmerke som kjører på Visma-siden
+			din og laster ned filen til maskinen din.
+		</p>
+		<ol class="bookmarklet-steps">
+			<li>
+				Dra denne knappen opp til bokmerkelinjen i nettleseren
+				(vis den med Ctrl+Shift+B):
+				<a
+					id="bookmarklet-link"
+					class="btn btn-primary bookmarklet-drag"
+					href="#"
+					draggable="true"
+				>
+					<svg
+						class="icon"
+						viewBox="0 0 24 24"
+						aria-hidden="true"
+					>
+						<use href="#i-download"></use>
+					</svg>
+					Last ned timeplan
+				</a>
+			</li>
+			<li>Åpne Visma InSchool og logg inn.</li>
+			<li>
+				Klikk på bokmerket. Filen
+				<strong>timeplan.json</strong> lastes ned.
+			</li>
+			<li>
+				Kom tilbake hit, trykk «Importer fra Visma» og velg
+				filen.
+			</li>
+		</ol>
+		<p class="bookmarklet-note">
+			Bokmerket kjører bare på Visma-siden din, og timeplanen
+			sendes ikke noe sted. Du får timeplanen for denne uka
+			(i helgene: neste uke). Fungerer best på PC eller Mac.
+		</p>
+		<details class="bookmarklet-fallback">
+			<summary>Fungerer ikke bokmerket?</summary>
+			<p>
+				Åpne timeplanen i Visma, trykk F12 og velg
+				«Console». Lim inn koden under og trykk Enter.
+				(Chrome ber deg skrive «allow pasting» først.)
+			</p>
+			<button
+				id="bookmarklet-copy"
+				class="btn btn-secondary btn-sm"
+				type="button"
+			>
+				<svg
+					class="icon"
+					viewBox="0 0 24 24"
+					aria-hidden="true"
+				>
+					<use href="#i-copy"></use>
+				</svg>
+				Kopier koden
+			</button>
+		</details>
+		<div class="modal-actions">
+			<button
+				id="bookmarklet-close"
+				class="btn btn-secondary"
+				type="button"
+			>
+				Lukk
 			</button>
 		</div>
 	</dialog>

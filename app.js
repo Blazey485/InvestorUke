@@ -1394,6 +1394,70 @@
 		}
 	}
 
+	/* ---------- Last ned timeplanfilen fra Visma (bokmerke) ---------- */
+	/* Koden kjører på Visma-siden (ikke her), så den må ligge i et
+	   bokmerke. Den bruker ingen backticks eller doble sitattegn, slik
+	   at den er trygg å legge i en javascript:-adresse. */
+	const BOOKMARKLET_CODE = [
+		"(async()=>{try{",
+		"const id=typeof index_typeId!=='undefined'?index_typeId:window.index_typeId;",
+		"if(!id){alert('Fant ikke timeplan-ID. Kjor dette paa timeplan-siden i Visma, innlogget.');return}",
+		"const d=new Date();",
+		"if(d.getDay()===6)d.setDate(d.getDate()+2);else if(d.getDay()===0)d.setDate(d.getDate()+1);",
+		"const p=n=>String(n).padStart(2,'0');",
+		"const week=p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear();",
+		"const r=await fetch(location.origin+'/control/timetablev2/learner/'+id+'/fetch/ALL/0/current?forWeek='+week+'&extra-info=true&types=LESSON,EVENT,ACTIVITY,SUBSTITUTION',{credentials:'same-origin',headers:{Accept:'application/json'}});",
+		"if(!r.ok)throw new Error(r.status+' '+r.statusText);",
+		"const data=await r.json();",
+		"const a=document.createElement('a');",
+		"a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));",
+		"a.download='timeplan.json';",
+		"document.body.appendChild(a);a.click();a.remove()",
+		"}catch(e){alert('Kunne ikke laste ned timeplanen: '+e.message)}})();"
+	].join("");
+
+	function setupBookmarkletDialog() {
+		const open = $("#visma-download");
+		const dialog = $("#bookmarklet-dialog");
+		if (!open || !dialog) return;
+		if (typeof dialog.showModal !== "function") {
+			open.hidden = true;
+			return;
+		}
+
+		const link = $("#bookmarklet-link");
+		if (link) {
+			link.setAttribute("href", "javascript:" + BOOKMARKLET_CODE);
+			/* Skal dras, ikke klikkes: kjører den her, finnes ingen Visma-side. */
+			link.addEventListener("click", (event) => {
+				event.preventDefault();
+				toast(
+					"Dra knappen opp til bokmerkelinjen i stedet for å klikke på den."
+				);
+			});
+		}
+
+		open.addEventListener("click", () => {
+			if (!dialog.open) dialog.showModal();
+		});
+		$("#bookmarklet-close").addEventListener("click", () =>
+			dialog.close()
+		);
+
+		const copy = $("#bookmarklet-copy");
+		if (copy)
+			copy.addEventListener("click", async () => {
+				try {
+					await navigator.clipboard.writeText(
+						BOOKMARKLET_CODE
+					);
+					toast("Koden er kopiert.");
+				} catch (error) {
+					toast("Kunne ikke kopiere. Prøv bokmerket i stedet.");
+				}
+			});
+	}
+
 	/* ---------- Gammel timeplan: spør om du vil fortsette eller importere på nytt ---------- */
 	function checkOutdatedTimetable() {
 		const dialog = $("#outdated-dialog");
@@ -3167,6 +3231,7 @@
 			checkOutdatedTimetable();
 		});
 		setupVismaImport();
+		setupBookmarkletDialog();
 
 		/* Jobbskjema */
 		el.workForm.addEventListener(
