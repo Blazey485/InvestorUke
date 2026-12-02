@@ -1714,7 +1714,7 @@ select:focus {
 }
 
 #overview-age-pill {
-  background: #eef4ff;
+  background: var(--school-soft);
   color: var(--school-ink);
 }
 

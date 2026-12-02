@@ -122,7 +122,8 @@
 
 		toast: $("#toast"),
 		toastText: $("#toast-text"),
-		themeToggle: $("#theme-toggle")
+		themeToggle: $("#theme-toggle"),
+		stepper: $(".stepper")
 	};
 
 	const lowerRadios = $$('input[name="lower-secondary"]');
@@ -193,6 +194,7 @@
 			age: null,
 			inLowerSecondary: false,
 			notEmployed: false,
+			hasSeenOverview: false,
 			school: [],
 			work: [],
 			breaks: [],
@@ -373,10 +375,10 @@
 			return {
 				age,
 				inLowerSecondary:
-					age >= 15 &&
-					age <= 17 &&
+					(age === 15 || age === 16) &&
 					data.inLowerSecondary === true,
 				notEmployed: data.notEmployed === true,
+				hasSeenOverview: data.hasSeenOverview === true,
 				school,
 				work,
 				breaks,
@@ -528,7 +530,7 @@
 
 		const raw = el.ageInput.value.trim();
 		const age = raw === "" ? null : Number(raw);
-		const showLower = age >= 15 && age <= 17;
+		const showLower = age === 15 || age === 16;
 		el.lowerSecondaryField.hidden = !showLower;
 
 		if (!showLower) {
@@ -556,7 +558,7 @@
 				: "";
 		}
 
-		if (state.age >= 15 && state.age <= 17) {
+		if (state.age === 15 || state.age === 16) {
 			setLowerSecondaryChoice(
 				state.inLowerSecondary === true
 			);
@@ -586,7 +588,7 @@
 			return;
 		}
 
-		const showLower = age >= 15 && age <= 17;
+		const showLower = age === 15 || age === 16;
 		const lowerChoice = showLower
 			? readLowerSecondary()
 			: null;
@@ -2872,7 +2874,7 @@
       </ul>
       <p class="rules-note">
         <strong>MVP-forutsetninger:</strong> en vanlig skoleuke; vakter starter og slutter samme dag;
-        15–17 regnes som ferdig med ungdomsskolen med mindre du har oppgitt at du fortsatt går på ungdomsskolen.
+        15–16-åringer blir spurt om de fortsatt går på ungdomsskolen; 17-åringer regnes som ferdig med ungdomsskolen.
         Sjekkes ikke: pauser, 48t ukentlig hvile, skoleferiegrenser (7t/dag og 35t/uke for
         under 15), samlede grenser for arbeid som er del av opplæring, samt unntak som
         kultur-/idrettsarbeid eller enkelte nattjobber. Dette er veiledning, ikke juridisk rådgivning.
@@ -2961,6 +2963,11 @@
 	}
 
 	function renderStepper() {
+		const hideStepper =
+			state.hasSeenOverview === true &&
+			(state.work.length > 0 || state.notEmployed === true);
+		if (el.stepper) el.stepper.hidden = hideStepper;
+
 		const completed = {
 			age: Boolean(state.age),
 			school: state.school.length > 0,
@@ -3001,6 +3008,15 @@
 		}
 
 		currentView = target;
+
+		if (
+			target === "overview" &&
+			(state.work.length > 0 || state.notEmployed === true) &&
+			!state.hasSeenOverview
+		) {
+			state.hasSeenOverview = true;
+			saveState();
+		}
 
 		VIEWS.forEach((viewName) => {
 			const view = $(`#view-${viewName}`);
@@ -3266,6 +3282,7 @@
 			}
 			state.work = [];
 			state.notEmployed = true;
+			state.hasSeenOverview = true;
 			editing.work = null;
 			resetWorkForm();
 			saveState();
