@@ -68,8 +68,6 @@
 		schoolSummary: $("#school-summary"),
 		schoolList: $("#school-list"),
 		schoolSkip: $("#school-skip"),
-		breakAdd: $("#break-add"),
-		calendarBreakAdd: $("#calendar-break-add"),
 		breakDialog: $("#break-dialog"),
 		breakForm: $("#break-form"),
 		breakDialogTitle: $("#break-dialog-title"),
@@ -1160,10 +1158,6 @@
         <span class="break-label">${escapeHtml(title)}</span>
         <span class="entry-time">${L.fromMinutes(start)}–${L.fromMinutes(end)}</span>
         <span class="entry-duration">${L.formatDuration(end - start)}</span>
-        <div class="break-actions">
-          <button class="icon-btn" type="button" data-action="edit-break" data-id="${escapeAttr(item.id)}" aria-label="Rediger ${escapeAttr(title)}" title="Rediger">${icon("pencil")}</button>
-          <button class="icon-btn danger" type="button" data-action="delete-break" data-id="${escapeAttr(item.id)}" aria-label="Fjern ${escapeAttr(title)}" title="Fjern">${icon("trash")}</button>
-        </div>
       </div>
     `;
 	}
@@ -1979,12 +1973,6 @@
 			duplicateEntry("work", id);
 		else if (action === "delete-work")
 			deleteEntry("work", id);
-		else if (action === "edit-break") {
-			const item = findBreakById(id);
-			if (item) openBreakDialog({ item });
-		} else if (action === "delete-break") {
-			deleteBreakById(id);
-		}
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -2405,13 +2393,8 @@
               role="group"
               aria-label="${escapeAttr(label)}"
               title="${escapeAttr(label)}"
-              data-break-id="${escapeAttr(item.id)}"
             >
               <span>${escapeHtml(title)}</span>
-              <div class="cal-break-actions">
-                <button type="button" class="cal-break-action" data-action="edit-break" data-id="${escapeAttr(item.id)}" aria-label="Rediger ${escapeAttr(title)}" title="Rediger">${icon("pencil")}</button>
-                <button type="button" class="cal-break-action cal-break-delete" data-action="delete-break" data-id="${escapeAttr(item.id)}" aria-label="Fjern ${escapeAttr(title)}" title="Fjern">${icon("x")}</button>
-              </div>
             </div>
           `;
 				})
@@ -3184,17 +3167,7 @@
 			showView("work")
 		);
 
-		/* Pauser */
-		if (el.breakAdd) {
-			el.breakAdd.addEventListener("click", () =>
-				openBreakDialog()
-			);
-		}
-		if (el.calendarBreakAdd) {
-			el.calendarBreakAdd.addEventListener("click", () =>
-				openBreakDialog()
-			);
-		}
+		/* Pauser er skrivebeskyttet og beregnes fra skoletimene. */
 		if (el.breakForm) {
 			el.breakForm.addEventListener(
 				"submit",
@@ -3350,7 +3323,7 @@
 		});
 		el.calendar.addEventListener("click", (event) => {
 			const button = event.target.closest(
-				".cal-block-action[data-action], .cal-break-action[data-action]"
+				".cal-block-action[data-action]"
 			);
 			if (button) {
 				event.preventDefault();
@@ -3363,24 +3336,10 @@
 					duplicateEntry("school", id);
 				else if (action === "duplicate-work")
 					duplicateEntry("work", id);
-				else if (action === "edit-break") {
-					const item = findBreakById(id);
-					if (item) openBreakDialog({ item });
-				} else if (action === "delete-break") {
-					deleteBreakById(id);
-				}
 				return;
 			}
 
 			if (dragState) return;
-			const breakItem = event.target.closest(
-				".cal-break[data-break-id]"
-			);
-			if (breakItem) {
-				const item = findBreakById(breakItem.dataset.breakId);
-				if (item) openBreakDialog({ item });
-				return;
-			}
 			const col = event.target.closest(".cal-col[data-day]");
 			if (!col) return;
 			if (event.target.closest(".cal-block, .conflict-overlay"))

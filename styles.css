@@ -3068,7 +3068,7 @@ body.is-calendar-dragging {
   font-size: 9px;
   font-weight: 800;
   line-height: 1;
-  cursor: pointer;
+  cursor: default;
 }
 
 .cal-break.is-tiny span {
