@@ -13,6 +13,7 @@
 
 <p>
   <a href="#-kom-i-gang">Kom i gang</a> ·
+  <a href="#-installer-som-app">Installer</a> ·
   <a href="#-slik-bruker-du-appen">Bruk</a> ·
   <a href="#-import-fra-visma-inschool">Visma-import</a> ·
   <a href="#-aldersregler">Aldersregler</a> ·
@@ -92,6 +93,51 @@ xdg-open index.html    # Linux</code></pre>
   </tr>
 </table>
 
+<h2>📲 Installer som app</h2>
+
+<p>
+  Når siden ligger på HTTPS (for eksempel GitHub Pages), kan den installeres som en
+  egen app på hjemskjermen. Trykk på <em>Installer UngVakt</em> på første steg eller
+  på installasjonsknappen i toppen, eller bruk nettleserens eget valg:
+</p>
+
+<table>
+  <tr>
+    <td><strong>Android (Chromium)</strong></td>
+    <td>Chrome, Edge, Brave, Opera eller Samsung Internet: menyen <em>⋮</em> → <em>Installer app</em> / <em>Legg til på Hjem-skjermen</em></td>
+  </tr>
+  <tr>
+    <td><strong>Firefox på Android</strong></td>
+    <td>Menyen <em>⋮</em> → <em>Legg til på hjemskjermen</em> (snarvei), eller <em>Last ned offline-kopi</em></td>
+  </tr>
+  <tr>
+    <td><strong>iPhone / iPad</strong></td>
+    <td>Safari → Del-ikonet → <em>Legg til på Hjem-skjermen</em>. Firefox tilbyr også <em>Last ned offline-kopi</em></td>
+  </tr>
+  <tr>
+    <td><strong>PC / Mac (Chromium + Safari)</strong></td>
+    <td>Installasjonsikonet i adressefeltet, eller menyen → <em>Installer UngVakt</em> / <em>Legg til i Dock</em></td>
+  </tr>
+  <tr>
+    <td><strong>Firefox på PC / Mac</strong></td>
+    <td>Kan ikke installere nettapper – last ned offline-kopien, bokmerk siden, eller bruk en Chromium-nettleser</td>
+  </tr>
+</table>
+
+<p>
+  Firefox har ikke samme installasjonsvindu som Chromium og Safari. På Firefox viser
+  installasjonsvinduet derfor en <em>Last ned offline-kopi</em>-knapp som lager en
+  selvstendig HTML-fil. Filen kan åpnes direkte i nettleseren og fungerer uten nett,
+  men gir ikke et eget app-ikon på hjemskjermen. Kopien lages i nettleseren fra filene
+  som allerede ligger på nettstedet, så du trenger ikke laste opp noen ekstra fil.
+</p>
+
+<p>
+  Etterpå åpnes UngVakt i et eget vindu, og appen fungerer uten nett. Installasjon
+  fra <code>file://</code> støttes ikke av nettleserne, men planleggeren fungerer
+  fortsatt når du åpner <code>index.html</code> direkte.
+</p>
+
 <h2>🧭 Slik bruker du appen</h2>
 
 <p>Appen har fire steg: <strong>Alder → Skole → Jobb → Uke</strong>.</p>
@@ -117,7 +163,7 @@ xdg-open index.html    # Linux</code></pre>
     <td>
       Legg inn timer mandag–fredag med dag, start, slutt, valgfritt navn, farge, rom og lærer.
       Tomrom mellom timene vises som pauser («Lille fri», og «Store fri» fra 30 minutter).
-      Du kan legge til, endre eller fjerne egne pauser.
+      Pausene beregnes automatisk fra timeplanen og kan ikke redigeres.
     </td>
   </tr>
   <tr>
@@ -283,6 +329,9 @@ xdg-open index.html    # Linux</code></pre>
   <tr><td><code>logic.js</code></td><td>Rene funksjoner for tid, overlapp, aldersregler, validering og Visma-parsing</td></tr>
   <tr><td><code>app.js</code></td><td>Tilstand, <code>localStorage</code>, skjemaer, navigasjon, kalender og tegning</td></tr>
   <tr><td><code>test.js</code></td><td>Node-tester for <code>logic.js</code></td></tr>
+  <tr><td><code>manifest.json</code></td><td>Navn, farger og ikoner for installasjon på hjemskjermen</td></tr>
+  <tr><td><code>sw.js</code></td><td>Service worker som gjør appen tilgjengelig uten nett</td></tr>
+  <tr><td><code>icons/</code></td><td>Appikoner i SVG og PNG (vanlige, maskable og Apple)</td></tr>
   <tr><td><code>README.md</code></td><td>Denne filen</td></tr>
 </table>
 
@@ -309,6 +358,7 @@ node --check app.js</code></pre>
 <h2>📝 Merknader</h2>
 
 <ul>
+  <li>Installasjon, offline-modus og service worker krever HTTPS eller <code>localhost</code>. Åpner du <code>index.html</code> fra <code>file://</code>, virker alt annet som før.</li>
   <li>Appen er laget for å fungere fra <code>file://</code>. Støtten for <code>localStorage</code> på fil-adresser varierer. Blokkerer nettleseren lagring, fungerer planleggeren fortsatt i den åpne økten.</li>
   <li>Hver time er 60 px høy i kalenderen.</li>
   <li>
