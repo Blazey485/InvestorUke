@@ -121,6 +121,14 @@
 		toast: $("#toast"),
 		toastText: $("#toast-text"),
 		themeToggle: $("#theme-toggle"),
+		themeColorMeta: $('meta[name="theme-color"]'),
+		installApp: $("#install-app"),
+		installAppHero: $("#install-app-hero"),
+		installDialog: $("#install-dialog"),
+		installIntro: $("#install-intro"),
+		installSteps: $("#install-steps"),
+		installDownload: $("#install-download"),
+		installClose: $("#install-close"),
 		stepper: $(".stepper")
 	};
 
@@ -135,6 +143,9 @@
 	let currentView = "age";
 	let toastTimer = null;
 	let dragState = null;
+	let deferredInstallPrompt = null;
+	let offlineCopyPromise = null;
+	let offlineCopyUrl = null;
 
 	/* ------------------------------------------------------------------ */
 	/* Små hjelpefunksjoner                                                */
@@ -231,6 +242,12 @@
 		const settings = options || {};
 		const dark = theme === "dark";
 		document.documentElement.dataset.theme = dark ? "dark" : "light";
+		if (el.themeColorMeta) {
+			el.themeColorMeta.setAttribute(
+				"content",
+				dark ? "#0c1220" : "#f5f7fb"
+			);
+		}
 		if (el.themeToggle) {
 			const label = dark
 				? "Bytt til lys modus"
@@ -246,6 +263,386 @@
 			} catch (error) {
 				// Ignorer lagringsfeil.
 			}
+		}
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Installerbar webapp (PWA)                                           */
+	/* ------------------------------------------------------------------ */
+
+	function isStandaloneApp() {
+		return (
+			(window.matchMedia &&
+				window.matchMedia("(display-mode: standalone)").matches) ||
+			window.navigator.standalone === true
+		);
+	}
+
+	function canUsePwa() {
+		return (
+			window.location.protocol !== "file:" &&
+			window.isSecureContext === true
+		);
+	}
+
+	function registerServiceWorker() {
+		if (!canUsePwa() || !("serviceWorker" in window.navigator)) return;
+		window.addEventListener("load", () => {
+			window.navigator.serviceWorker.register("sw.js").catch(() => {
+				// Installering og offline-modus er en bonus.
+			});
+		});
+	}
+
+	function isIosDevice() {
+		const ua = window.navigator.userAgent || "";
+		if (/iphone|ipad|ipod/i.test(ua)) return true;
+		return (
+			/macintosh/i.test(ua) && window.navigator.maxTouchPoints > 1
+		);
+	}
+
+	function isFirefoxBrowser() {
+		const ua = window.navigator.userAgent || "";
+		return /firefox|fxios/i.test(ua) && !/chrome|chromium|edg/i.test(ua);
+	}
+
+	const OFFLINE_CSS = [
+		"/* Offline-kopi: skjul installasjonsvalg som krever nett. */",
+		".install-btn, .btn.install-cta { display: none !important; }"
+	].join("\n");
+
+	function appAssetUrl(name) {
+		const url = new URL(window.location.href);
+		url.search = "";
+		url.hash = "";
+		if (!url.pathname.endsWith("/")) {
+			url.pathname = url.pathname.slice(
+				0,
+				url.pathname.lastIndexOf("/") + 1
+			);
+		}
+		return new URL(name, url).href;
+	}
+
+	async function fetchAppText(name) {
+		const response = await fetch(appAssetUrl(name), {
+			cache: "no-store",
+			credentials: "same-origin"
+		});
+		if (!response.ok) {
+			throw new Error(`${name}: ${response.status}`);
+		}
+		return response.text();
+	}
+
+	function replaceRequired(source, pattern, replacement) {
+		pattern.lastIndex = 0;
+		if (!pattern.test(source)) {
+			throw new Error("Offline-kopien kunne ikke bygges.");
+		}
+		pattern.lastIndex = 0;
+		return source.replace(pattern, replacement);
+	}
+
+	function buildOfflineHtml(html, css, logic, app) {
+		let output = html.replace(
+			/<html\b([^>]*)>/i,
+			'<html$1 data-offline="true">'
+		);
+		output = replaceRequired(
+			output,
+			/<link\b[^>]*\brel="manifest"[^>]*>/i,
+			""
+		);
+		output = replaceRequired(
+			output,
+			/<link\b[^>]*\brel="(?:icon|apple-touch-icon)"[^>]*>/gi,
+			""
+		);
+		output = replaceRequired(
+			output,
+			/<link\b[^>]*\brel="stylesheet"[^>]*>/i,
+			`<style>\n${css}\n${OFFLINE_CSS}\n</style>`
+		);
+		output = replaceRequired(
+			output,
+			/<script\s+src="logic\.js"\s*><\/script>/i,
+			`<script>\n${logic}\n<\/script>`
+		);
+		output = replaceRequired(
+			output,
+			/<script\s+src="app\.js"\s*><\/script>/i,
+			`<script>\n${app}\n<\/script>`
+		);
+		return output;
+	}
+
+	async function prepareOfflineCopy() {
+		if (offlineCopyUrl) return offlineCopyUrl;
+		if (!offlineCopyPromise) {
+			offlineCopyPromise = Promise.all([
+				fetchAppText("index.html"),
+				fetchAppText("styles.css"),
+				fetchAppText("logic.js"),
+				fetchAppText("app.js")
+			])
+				.then(([html, css, logic, app]) => {
+					const documentHtml = buildOfflineHtml(
+						html,
+						css,
+						logic,
+						app
+					);
+					offlineCopyUrl = URL.createObjectURL(
+						new Blob([documentHtml], {
+							type: "text/html;charset=utf-8"
+						})
+					);
+					syncOfflineDownloadLink();
+					return offlineCopyUrl;
+				})
+				.catch((error) => {
+					offlineCopyPromise = null;
+					throw error;
+				});
+		}
+		return offlineCopyPromise;
+	}
+
+	function prefetchOfflineCopy() {
+		if (window.location.protocol === "file:" || !isFirefoxBrowser()) {
+			return;
+		}
+		window.addEventListener("load", () => {
+			prepareOfflineCopy().catch(() => {
+				// Nettleseren kan fortsatt bruke appen uten nedlasting.
+			});
+		});
+	}
+
+	function syncOfflineDownloadLink() {
+		if (el.installDownload && offlineCopyUrl) {
+			el.installDownload.href = offlineCopyUrl;
+		}
+	}
+
+	function handleOfflineDownloadClick(event) {
+		if (offlineCopyUrl) {
+			toast("Offline-kopien lastes ned.");
+			return;
+		}
+		event.preventDefault();
+		if (el.installDownload) {
+			el.installDownload.setAttribute("aria-busy", "true");
+		}
+		prepareOfflineCopy()
+			.then(() => {
+				// Klikket skjer etter at filen er klar.
+				if (el.installDownload) {
+					el.installDownload.click();
+				}
+			})
+			.catch(() => {
+				toast(
+					"Kunne ikke lage offline-kopien. Prøv igjen fra nettsiden."
+				);
+			})
+			.finally(() => {
+				if (el.installDownload) {
+					el.installDownload.removeAttribute("aria-busy");
+				}
+			});
+	}
+
+	function installHelp() {
+		if (!canUsePwa()) {
+			if (window.location.protocol !== "file:") {
+				return {
+					download: true,
+					intro: "Installasjon krever HTTPS, men offline-kopien kan lastes ned:",
+					steps: [
+						"Last ned offline-kopien under.",
+						"Åpne filen i nettleseren når du vil.",
+						"Publiser til HTTPS (for eksempel GitHub Pages) for å installere som app."
+					]
+				};
+			}
+			return {
+				download: false,
+				intro: "Installasjon krever at UngVakt åpnes fra nett:",
+				steps: [
+					"Publiser filene til GitHub Pages (eller en annen HTTPS-side).",
+					"Åpne den offentlige adressen i nettleseren.",
+					"Trykk på installasjonsknappen der."
+				]
+			};
+		}
+		const ua = window.navigator.userAgent || "";
+		const firefox = isFirefoxBrowser();
+
+		if (isIosDevice()) {
+			return {
+				download: firefox,
+				intro: firefox
+					? "På iPhone og iPad med Firefox:"
+					: "På iPhone og iPad:",
+				steps: [
+					"Trykk på Del-knappen (firkanten med en pil opp).",
+					"Bla ned og velg «Legg til på Hjem-skjermen».",
+					"Trykk «Legg til»."
+				]
+			};
+		}
+		if (firefox) {
+			if (/android/i.test(ua)) {
+				return {
+					download: true,
+					intro: "I Firefox på Android:",
+					steps: [
+						"Trykk på de tre prikkene øverst i Firefox.",
+						"Velg «Legg til på hjemskjermen».",
+						"Bekreft med «Legg til»."
+					]
+				};
+			}
+			return {
+				download: true,
+				intro: "Firefox på datamaskin kan ikke installere nettapper:",
+				steps: [
+					"Last ned offline-kopien under og åpne den når du vil.",
+					"Bokmerk denne siden (Ctrl+D eller Cmd+D) for rask tilgang.",
+					"Bruk en Chromium-nettleser (Chrome, Edge, Brave eller Opera) for å installere UngVakt som app."
+				]
+			};
+		}
+		if (/android/i.test(ua)) {
+			return {
+				download: false,
+				intro: "På Android bruker du en Chromium-nettleser (Chrome, Edge, Brave, Opera eller Samsung Internet):",
+				steps: [
+					"Trykk på de tre prikkene øverst i nettleseren.",
+					"Velg «Installer app» eller «Legg til på Hjem-skjermen».",
+					"Trykk «Installer»."
+				]
+			};
+		}
+		if (
+			/safari/i.test(ua) &&
+			!/chrome|chromium|edg|crios/i.test(ua)
+		) {
+			return {
+				download: false,
+				intro: "I Safari på Mac:",
+				steps: [
+					"Åpne menyen Fil, eller trykk på Del-knappen.",
+					"Velg «Legg til i Dock».",
+					"Bekreft med «Legg til»."
+				]
+			};
+		}
+		return {
+			download: false,
+			intro: "I en Chromium-nettleser (Chrome, Edge, Brave eller Opera):",
+			steps: [
+				"Se etter installasjonsikonet i adressefeltet, eller åpne nettlesermenyen.",
+				"Velg «Installer UngVakt» eller «Installer app».",
+				"Bekreft med «Installer»."
+			]
+		};
+	}
+
+	function openInstallHelp() {
+		const help = installHelp();
+		if (el.installIntro) el.installIntro.textContent = help.intro;
+		if (el.installSteps) {
+			el.installSteps.textContent = "";
+			help.steps.forEach((text) => {
+				const item = document.createElement("li");
+				item.textContent = text;
+				el.installSteps.appendChild(item);
+			});
+		}
+		if (el.installDownload) {
+			el.installDownload.hidden = !help.download;
+			if (help.download) {
+				syncOfflineDownloadLink();
+				prepareOfflineCopy().catch(() => {
+					// Knappen viser en feilmelding hvis byggingen feiler.
+				});
+			}
+		}
+		if (!el.installDialog) {
+			toast(help.steps[1]);
+			return;
+		}
+		if (typeof el.installDialog.showModal === "function") {
+			if (!el.installDialog.open) el.installDialog.showModal();
+		} else {
+			el.installDialog.setAttribute("open", "");
+		}
+	}
+
+	async function handleInstallClick() {
+		if (!deferredInstallPrompt) {
+			openInstallHelp();
+			return;
+		}
+		const prompt = deferredInstallPrompt;
+		deferredInstallPrompt = null;
+		try {
+			prompt.prompt();
+			await prompt.userChoice;
+		} catch (error) {
+			openInstallHelp();
+		}
+	}
+
+	function setupPwa() {
+		registerServiceWorker();
+		prefetchOfflineCopy();
+
+		const installButtons = [
+			el.installApp,
+			el.installAppHero
+		].filter(Boolean);
+		if (!installButtons.length) return;
+
+		const setInstallVisible = (visible) => {
+			installButtons.forEach((button) => {
+				button.hidden = !visible;
+			});
+		};
+
+		setInstallVisible(!isStandaloneApp());
+
+		window.addEventListener("beforeinstallprompt", (event) => {
+			event.preventDefault();
+			deferredInstallPrompt = event;
+			if (!isStandaloneApp()) setInstallVisible(true);
+		});
+
+		window.addEventListener("appinstalled", () => {
+			deferredInstallPrompt = null;
+			setInstallVisible(false);
+			toast("UngVakt er installert.");
+		});
+
+		installButtons.forEach((button) => {
+			button.addEventListener("click", handleInstallClick);
+		});
+
+		if (el.installDownload) {
+			el.installDownload.addEventListener(
+				"click",
+				handleOfflineDownloadClick
+			);
+		}
+
+		if (el.installClose && el.installDialog) {
+			el.installClose.addEventListener("click", () => {
+				el.installDialog.close();
+			});
 		}
 	}
 
@@ -3380,6 +3777,7 @@
 		);
 		updateAgeUI();
 		bindEvents();
+		setupPwa();
 		renderAll();
 
 		const params = new URLSearchParams(

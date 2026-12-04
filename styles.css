@@ -266,6 +266,38 @@ a {
   color: var(--ink);
 }
 
+.install-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--break-border);
+  border-radius: 10px;
+  background: var(--break-soft);
+  color: var(--break-label-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.install-btn:hover {
+  background: var(--break-tint-strong);
+  color: var(--break-label-ink);
+}
+
+.install-btn .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.install-btn[hidden] {
+  display: none;
+}
+
 .step {
   display: inline-flex;
   align-items: center;
@@ -520,6 +552,22 @@ h1 {
 
 .btn-secondary:hover {
   background: var(--surface-soft);
+}
+
+.btn.install-cta {
+  margin-top: 12px;
+  border-color: var(--break-border);
+  background: var(--break-soft);
+  color: var(--break-label-ink);
+}
+
+.btn.install-cta:hover {
+  background: var(--break-tint-strong);
+  color: var(--break-label-ink);
+}
+
+.btn.install-cta[hidden] {
+  display: none;
 }
 
 .btn-ghost {
@@ -2796,6 +2844,15 @@ body.is-calendar-dragging {
 }
 
 @media (max-width: 560px) {
+  .install-btn {
+    width: 36px;
+    padding: 0;
+  }
+
+  .install-btn-label {
+    display: none;
+  }
+
   .shell {
     width: calc(100% - 32px);
   }
@@ -3248,6 +3305,25 @@ body.is-calendar-dragging {
   flex-direction: column;
   gap: 10px;
   margin-top: 18px;
+}
+
+.install-steps {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--muted, #667085);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.install-steps li+li {
+  margin-top: 6px;
+}
+
+.install-note {
+  margin: 0;
+  color: var(--muted-soft, #98a2b3);
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .break-modal {

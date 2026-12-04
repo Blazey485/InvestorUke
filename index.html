@@ -11,6 +11,54 @@
 			content="UngVakt er en liten ukeplanlegger for norske elever: legg til skole og jobb, oppdag krasj og sjekk arbeidstidsreglene for din alder."
 		/>
 		<title>UngVakt — skole + jobb, uten krasj</title>
+		<meta
+			id="theme-color-meta"
+			name="theme-color"
+			content="#f5f7fb"
+		/>
+		<meta
+			name="color-scheme"
+			content="light dark"
+		/>
+		<meta
+			name="application-name"
+			content="UngVakt"
+		/>
+		<meta
+			name="mobile-web-app-capable"
+			content="yes"
+		/>
+		<meta
+			name="apple-mobile-web-app-capable"
+			content="yes"
+		/>
+		<meta
+			name="apple-mobile-web-app-status-bar-style"
+			content="default"
+		/>
+		<meta
+			name="apple-mobile-web-app-title"
+			content="UngVakt"
+		/>
+		<link
+			rel="manifest"
+			href="manifest.json"
+		/>
+		<link
+			rel="icon"
+			href="icons/icon.svg"
+			type="image/svg+xml"
+		/>
+		<link
+			rel="icon"
+			href="icons/icon-192.png"
+			sizes="192x192"
+			type="image/png"
+		/>
+		<link
+			rel="apple-touch-icon"
+			href="icons/apple-touch-icon.png"
+		/>
 		<link
 			rel="stylesheet"
 			href="styles.css"
@@ -150,6 +198,20 @@
 				viewBox="0 0 24 24"
 			>
 				<path d="M12 4v12M7 11l5 5 5-5M4 20h16"></path>
+			</symbol>
+			<symbol
+				id="i-install"
+				viewBox="0 0 24 24"
+			>
+				<rect
+					x="6"
+					y="2.5"
+					width="12"
+					height="19"
+					rx="3"
+				></rect>
+				<path d="M12 6v7M9 10l3 3 3-3"></path>
+				<path d="M10.5 18.5h3"></path>
 			</symbol>
 			<symbol
 				id="i-plus"
@@ -322,6 +384,19 @@
 						</button>
 					</nav>
 					<button
+						id="install-app"
+						class="install-btn"
+						type="button"
+						aria-label="Installer UngVakt"
+						title="Installer UngVakt"
+						hidden
+					>
+						<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+							<use href="#i-install"></use>
+						</svg>
+						<span class="install-btn-label">Installer</span>
+					</button>
+					<button
 						id="theme-toggle"
 						class="icon-btn theme-toggle"
 						type="button"
@@ -449,6 +524,22 @@
 								>
 									<use href="#i-arrow-right"></use>
 								</svg>
+							</button>
+
+							<button
+								id="install-app-hero"
+								class="btn btn-secondary btn-block install-cta"
+								type="button"
+								hidden
+							>
+								<svg
+									class="icon"
+									viewBox="0 0 24 24"
+									aria-hidden="true"
+								>
+									<use href="#i-install"></use>
+								</svg>
+								Installer UngVakt
 							</button>
 
 							<button
@@ -1515,7 +1606,8 @@
 			<p>
 				Åpne timeplanen i Visma, trykk F12 og velg
 				«Console». Lim inn koden under og trykk Enter.
-				(Chrome ber deg skrive «allow pasting» først.)
+				(Noen Chromium-nettlesere ber deg skrive «allow pasting»
+				først.)
 			</p>
 			<button
 				id="bookmarklet-copy"
@@ -1535,6 +1627,59 @@
 		<div class="modal-actions">
 			<button
 				id="bookmarklet-close"
+				class="btn btn-secondary"
+				type="button"
+			>
+				Lukk
+			</button>
+		</div>
+	</dialog>
+
+	<dialog
+		id="install-dialog"
+		class="modal"
+		aria-labelledby="install-title"
+	>
+		<h2 id="install-title">Legg UngVakt på hjemskjermen</h2>
+		<p id="install-intro">
+			UngVakt kan ligge på hjemskjermen som en egen app og
+			fungere uten nett.
+		</p>
+		<ol
+			id="install-steps"
+			class="install-steps"
+		>
+			<li>Åpne nettlesermenyen.</li>
+			<li>
+				Velg «Installer app» eller «Legg til på
+				Hjem-skjermen».
+			</li>
+			<li>Bekreft med «Installer» eller «Legg til».</li>
+		</ol>
+		<p class="install-note">
+			Nettleseren bestemmer selv om installasjon tilbys. Fungerer
+			det ikke, kan du laste ned en offline-kopi der det er
+			tilgjengelig.
+		</p>
+		<div class="modal-actions">
+			<a
+				id="install-download"
+				class="btn btn-secondary"
+				href="#"
+				download="ungvakt-offline.html"
+				hidden
+			>
+				<svg
+					class="icon"
+					viewBox="0 0 24 24"
+					aria-hidden="true"
+				>
+					<use href="#i-download"></use>
+				</svg>
+				Last ned offline-kopi
+			</a>
+			<button
+				id="install-close"
 				class="btn btn-secondary"
 				type="button"
 			>
