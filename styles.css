@@ -3004,6 +3004,16 @@ body.is-calendar-dragging {
   }
 }
 
+/* Ekstra handlinger under skjemaet */
+.form-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
 /* Import fra Visma */
 .import-row {
   display: flex;
