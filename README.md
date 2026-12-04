@@ -1,117 +1,329 @@
-# UngVakt
+<div align="center">
 
-A tiny weekly planner for school and work. Enter your age, add school classes and work shifts, and see a colour-coded week with:
+<h1>🗓️ UngVakt</h1>
 
-- a colour for each class and shift, with preset swatches or a custom colour picker
-- drag-and-drop on the calendar to move a class or shift to another day or time
-- school/work clashes marked in red
-- Norwegian youth working-hour limits checked against your age
-- daily and weekly work totals, plus a monthly work estimate
-- a demo week that shows the most important warnings
+<p><strong>En enkel ukeplanlegger for skole og jobb – laget for unge arbeidstakere.</strong></p>
 
-No frameworks, no build step, no server. Open `index.html` in a modern browser and it runs.
+<p>
+  <img alt="Ingen rammeverk" src="https://img.shields.io/badge/rammeverk-ingen-2563eb">
+  <img alt="Ingen byggesteg" src="https://img.shields.io/badge/byggesteg-ingen-ea580c">
+  <img alt="Vanilla JS" src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-vanilla-16a34a">
+  <img alt="Data lagres lokalt" src="https://img.shields.io/badge/data-lagres%20lokalt-7c3aed">
+</p>
 
-## Run it
+<p>
+  <a href="#-kom-i-gang">Kom i gang</a> ·
+  <a href="#-slik-bruker-du-appen">Bruk</a> ·
+  <a href="#-import-fra-visma-inschool">Visma-import</a> ·
+  <a href="#-aldersregler">Aldersregler</a> ·
+  <a href="#-filer">Filer</a> ·
+  <a href="#-tester">Tester</a>
+</p>
 
-```bash
-open /Users/niksan/Downloads/ungvakt-mvp/index.html
-```
+</div>
 
-Or double-click `index.html`.
+<hr>
 
-- To see the demo immediately: `index.html?demo=1`
-- The demo is also available from the **or see a demo week** link on the first step.
-- Age and schedule are saved in `localStorage` under the key `ungvakt:v1`. Nothing is sent to a server.
-- **Start over** clears the saved data after a confirmation.
+<p>
+  Legg inn alderen din, skoletimer og arbeidsvakter, så får du en fargekodet uke med varsler
+  basert på de norske reglene for arbeidstid for ungdom. Ingen rammeverk, ingen byggesteg og
+  ingen server – åpne <code>index.html</code> i en moderne nettleser, så fungerer det.
+</p>
 
-## How to use it
+<h2>✨ Funksjoner</h2>
 
-1. **Age** — enter your age. At 15–17 you also answer whether you are still in lower secondary school (`ungdomsskolen`), because that changes which rules apply.
-2. **School** — add classes Monday–Friday. Each class has an optional name, a day, a start time, an end time, and a colour. Pick a preset swatch or use **Custom** for any colour.
-3. **Work** — add shifts on any day, including weekends. The weekly limit card and the per-day hint update as you type, and the monthly estimate is based on the weekly total.
-4. **Week** — review warnings, totals, and the calendar. The **Edit school hours** and **Edit work hours** buttons are at the top of the week view. Drag any block in the calendar to move it to another day or time. Click a rules panel to see the limits for your age. Use **Start over** to clear everything.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>🎨 Farger og kalender</h4>
+      <ul>
+        <li>Egen farge på hver time og vakt (ferdige valg eller fargevelger)</li>
+        <li>Dra blokker til ny dag eller tid, og dra i kantene for å endre varighet</li>
+        <li>Lys og mørk modus, og egne utskriftsstiler</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h4>⚖️ Regler og varsler</h4>
+      <ul>
+        <li>Arbeidstidsreglene til Arbeidstilsynet sjekket mot alderen din</li>
+        <li>Kollisjoner mellom skole og jobb markert i rødt</li>
+        <li>Daglig og ukentlig arbeidstid, pluss månedlig anslag</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>📥 Visma-import</h4>
+      <ul>
+        <li>Hent timeplanen din fra Visma InSchool med et bokmerke</li>
+        <li>Rom, lærer og farge tas med, og importerte timer låses</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h4>🔒 Personvern</h4>
+      <ul>
+        <li>Alt lagres i nettleseren (<code>localStorage</code>)</li>
+        <li>Ingenting sendes til en server</li>
+        <li>Demouke som viser de viktigste varslene</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-Entries can be edited or deleted from the school and work lists. Colours are saved with the entries.
+<h2>🚀 Kom i gang</h2>
 
-## Age rules
+<p>Dobbeltklikk på <code>index.html</code>, eller åpne den fra terminalen:</p>
 
-The rules below are based on [Arbeidstilsynet's guidance for workers under 18](https://www.arbeidstilsynet.no/arbeidstid-og-organisering/tilrettelegging/ungdom-i-arbeid/arbeidstid-for-personer-under-18-ar/). This is a planning aid, not legal advice.
+<pre><code>open index.html        # macOS
+xdg-open index.html    # Linux</code></pre>
 
-| Group | Daily work limit | Weekly limit | Night work | Rest | Overtime |
-| --- | --- | --- | --- | --- | --- |
-| Under 15, or 15–17 and still in `ungdomsskolen` | 2h on school days, 7h on days without school | 12h in a school week | Not between 20:00 and 06:00 | 14h continuous per day | Not allowed |
-| 15–17, finished `ungdomsskolen` | 8h | 40h | Main rule: not between 21:00 and 06:00 | 12h continuous per day | Not allowed |
-| 18+ | Adult rules | Standard 40h week | Adult rules | Adult rules | Adult rules |
+<table>
+  <tr>
+    <td><strong>Demo med en gang</strong></td>
+    <td><code>index.html?demo=1</code> – eller lenken <em>«eller se en demouke»</em> på første steg</td>
+  </tr>
+  <tr>
+    <td><strong>Lagring</strong></td>
+    <td><code>ungvakt:v1</code> (alder og timeplan) og <code>ungvakt:theme</code> (tema)</td>
+  </tr>
+  <tr>
+    <td><strong>Slette alt</strong></td>
+    <td><strong>Start på nytt</strong> – krever bekreftelse</td>
+  </tr>
+</table>
 
-For the strict group, the app uses the 2h/7h/12h school-week rules. School-holiday limits (7h/day and 35h/week for at least a week-long holiday) are **not** checked because the MVP assumes a normal school week.
+<h2>🧭 Slik bruker du appen</h2>
 
-### What is checked
+<p>Appen har fire steg: <strong>Alder → Skole → Jobb → Uke</strong>.</p>
 
-- School/work overlaps on each day, merged into one warning per continuous overlap
-- Two work shifts that overlap each other
-- Under-15 daily limits (2h with school, 7h without)
-- Weekly limits: 12h for the strict group, 40h for 15–17
-- Night work windows: 20:00–06:00 for the strict group, 21:00–06:00 as a warning for 15–17
-- Minimum daily rest between work on consecutive days: 14h or 12h depending on the group
-- Adult ages: no youth hour caps, but school/work clashes are still reported
+<table>
+  <tr>
+    <th width="60">Steg</th>
+    <th width="110">Navn</th>
+    <th>Hva du gjør</th>
+  </tr>
+  <tr>
+    <td align="center">1</td>
+    <td><strong>Alder</strong></td>
+    <td>
+      Skriv inn alderen din. Er du 15 eller 16, svarer du også på om du fortsatt går på
+      ungdomsskolen, fordi det avgjør hvilke regler som gjelder. En forhåndsvisning viser
+      reglene for aldersgruppen din.
+    </td>
+  </tr>
+  <tr>
+    <td align="center">2</td>
+    <td><strong>Skole</strong></td>
+    <td>
+      Legg inn timer mandag–fredag med dag, start, slutt, valgfritt navn, farge, rom og lærer.
+      Tomrom mellom timene vises som pauser («Lille fri», og «Store fri» fra 30 minutter).
+      Du kan legge til, endre eller fjerne egne pauser.
+    </td>
+  </tr>
+  <tr>
+    <td align="center">3</td>
+    <td><strong>Jobb</strong></td>
+    <td>
+      Legg inn vakter på alle ukedager, også i helgen. Grensekortet og tipset per dag
+      oppdateres mens du skriver. Har du ikke jobb ennå, kan du hoppe over steget og trykke
+      <strong>Jeg har fått jobb</strong> senere.
+    </td>
+  </tr>
+  <tr>
+    <td align="center">4</td>
+    <td><strong>Uke</strong></td>
+    <td>
+      Se varsler, nøkkeltall og kalender. Her finner du også reglene for alderen din og
+      <strong>Start på nytt</strong>.
+    </td>
+  </tr>
+</table>
 
-### What is not checked
+<p>
+  Timer og vakter kan redigeres, dupliseres og slettes fra listene og fra kalenderen.
+  Varsler kan lukkes når du har sett dem.
+</p>
 
-- Pauses and breaks (for example the 30-minute break after 4h 30m)
-- The separate 48-hour continuous weekly rest requirement
-- School-holiday limits and holiday weeks
-- The special 8h/day and 40h/week combined school + work limit for work that is part of the school curriculum or practical vocational orientation
-- Limits on which job types are allowed, especially for under-15s
-- Exemptions and dispensation, such as cultural/sport work, certain night jobs, or extended hours up to 23:00
-- Travel time, split shifts, overtime rules for adults, and local agreements
-- A schedule that repeats across multiple weeks — the planner models one normal week, so rest between Sunday and the following Monday is not checked
+<h3>📆 Kalenderen</h3>
 
-## Assumptions
+<table>
+  <tr><td><strong>Flytt</strong></td><td>Dra en blokk til en annen dag eller et annet tidspunkt</td></tr>
+  <tr><td><strong>Endre varighet</strong></td><td>Dra i øvre eller nedre kant av blokken</td></tr>
+  <tr><td><strong>Snapping</strong></td><td>15 minutter (også minste varighet)</td></tr>
+  <tr><td><strong>Skole</strong></td><td>Holder seg mandag–fredag. Arbeid kan flyttes til alle dager.</td></tr>
+  <tr><td><strong>Avbryt</strong></td><td>Trykk <kbd>Esc</kbd> mens du drar</td></tr>
+  <tr><td><strong>Smale skjermer</strong></td><td>Kalenderen scroller sidelengs</td></tr>
+</table>
 
-- School is Monday–Friday; work can be any day.
-- A shift starts and ends on the same day. Overnight shifts are rejected with an error.
-- The "still in lower secondary school" answer is only asked for ages 15–17. An 18-year-old is treated as an adult.
-- Times are local and entered as `HH:MM`.
-- Work limits are checked against the hours entered in this planner. If you have more than one job, add all shifts here to get the combined total.
-- Extra hours over a limit are still shown; the app warns rather than blocking the entry.
-- The monthly figure is an estimate: the planner models one normal week, so it multiplies the weekly total by 52/12 (about 4.33 weeks per month). It is not a calendar-month total of actual dates.
-- Dragging snaps to 15-minute steps. School classes stay on Monday–Friday; work can be moved to any day. Press **Esc** while dragging to cancel.
+<h2>📥 Import fra Visma InSchool</h2>
 
-## Files
+<p>Du kan hente timeplanen fra Visma i stedet for å legge inn timene for hånd:</p>
 
-```
-ungvakt-mvp/
-├── index.html   markup, icons, and the four views
-├── styles.css   layout, calendar, warning cards, responsive and print styles
-├── logic.js     pure time, overlap, age-rule, and validation logic
-├── app.js       state, localStorage, forms, navigation, rendering
-├── test.js      Node tests for logic.js
-└── README.md
-```
+<ol>
+  <li>På skolesiden, velg <strong>Last ned timeplanen fra Visma</strong>. Du får et bokmerke (eller en kode du kan kopiere).</li>
+  <li>Logg inn i Visma, åpne timeplansiden og kjør bokmerket. Det laster ned <code>timeplan.json</code> for uka.</li>
+  <li>Velg filen i UngVakt med <strong>Importer</strong>.</li>
+</ol>
 
-The pure logic in `logic.js` has no DOM dependency and runs in both the browser and Node.
+<details>
+<summary><strong>Hva skjer ved import?</strong></summary>
+<br>
+<ul>
+  <li>Bare timer mandag–fredag blir med. Avlyste timer hoppes over.</li>
+  <li>Fagnavn brukes som tittel. Gruppekoder med «/» brukes ikke som navn.</li>
+  <li>Rom, lærer og farge fra Visma tas med.</li>
+  <li>Timer som henger sammen med samme fag, rom og lærer slås sammen til én økt.</li>
+  <li>Importerte timer er <strong>låst</strong> (vist med en lås). Egne timer berøres ikke.</li>
+  <li>En ny import erstatter forrige import. Du kan også fjerne hele importen.</li>
+  <li>Appen husker hvilken uke filen gjelder, og spør om du vil fortsette eller importere på nytt når timeplanen er eldre enn denne uka.</li>
+</ul>
+<p>
+  Bokmerket leser timeplan-ID-en fra siden (<code>index_typeId</code>) og henter data fra
+  Vismas <code>timetablev2</code>-endepunkt med innloggingen din. Alt skjer i nettleseren din.
+</p>
+</details>
 
-## Tests
+<h2>⚖️ Aldersregler</h2>
 
-```bash
-cd /Users/niksan/Downloads/ungvakt-mvp
-node test.js
-```
+<p>
+  Reglene bygger på
+  <a href="https://www.arbeidstilsynet.no/arbeidstid-og-organisering/tilrettelegging/ungdom-i-arbeid/arbeidstid-for-personer-under-18-ar/">Arbeidstilsynets veiledning for personer under 18 år</a>.
+  Appen er et planleggingsverktøy og ingen juridisk rådgivning.
+</p>
 
-Expected output: `24 passed, 0 failed`.
+<table>
+  <tr>
+    <th>Gruppe</th>
+    <th>Daglig grense</th>
+    <th>Ukentlig grense</th>
+    <th>Nattarbeid</th>
+    <th>Hvile</th>
+    <th>Overtid</th>
+  </tr>
+  <tr>
+    <td>Under 15, eller 15–16 og fortsatt på ungdomsskolen</td>
+    <td>2 t på skoledager<br>7 t på dager uten skole</td>
+    <td>12 t i en skoleuke</td>
+    <td>Ikke mellom 20:00 og 06:00</td>
+    <td>14 t sammenhengende</td>
+    <td>Ikke tillatt</td>
+  </tr>
+  <tr>
+    <td>15–17, ferdig med ungdomsskolen</td>
+    <td>8 t</td>
+    <td>40 t</td>
+    <td>Hovedregel: ikke mellom 21:00 og 06:00</td>
+    <td>12 t sammenhengende</td>
+    <td>Ikke tillatt</td>
+  </tr>
+  <tr>
+    <td>18+</td>
+    <td colspan="5" align="center">Voksenregler (normalt 40 t i uka)</td>
+  </tr>
+</table>
 
-Syntax check:
+<p>
+  For den strengeste gruppen bruker appen skoleukereglene (2 t / 7 t / 12 t).
+  Reglene for skoleferie (7 t per dag og 35 t per uke) sjekkes <strong>ikke</strong>,
+  fordi appen går ut fra en vanlig skoleuke.
+</p>
 
-```bash
-node --check logic.js
-node --check app.js
-```
+<p>Varslene har tre nivåer: 🔴 <strong>feil</strong> (regelbrudd eller kollisjon), 🟠 <strong>advarsel</strong> og 🔵 <strong>info</strong>.</p>
 
-The tests cover time conversion and formatting, colour helpers, interval merging, overlap detection, age groups, daily and weekly limits, monthly projection, night work, rest periods, adult rules, and the demo week. UI interaction and persistence were also checked in a headless browser during development; those browser checks are not part of the repository because they depend on a local Chromium download.
+<table>
+  <tr>
+    <th width="50%">✅ Dette sjekkes</th>
+    <th width="50%">🚫 Dette sjekkes ikke</th>
+  </tr>
+  <tr>
+    <td valign="top">
+      <ul>
+        <li>Skole og jobb som overlapper (ett varsel per sammenhengende overlapp)</li>
+        <li>To arbeidsvakter som overlapper hverandre</li>
+        <li>Daglige grenser (under 15: 2 t / 7 t, 15–17: 8 t)</li>
+        <li>Ukentlige grenser (12 t eller 40 t)</li>
+        <li>Nattarbeid: 20:00–06:00 (feil) og 21:00–06:00 (advarsel)</li>
+        <li>Daglig hvile mellom vakter på påfølgende dager (14 t eller 12 t)</li>
+        <li>Voksne: ingen ungdomsgrenser, men kollisjoner meldes, og over 40 t gir bare info</li>
+      </ul>
+    </td>
+    <td valign="top">
+      <ul>
+        <li>Pauser og avbrekk (f.eks. 30 minutter etter 4 t 30 m)</li>
+        <li>48 timers sammenhengende ukehvile</li>
+        <li>Skoleferie og feriegrenser</li>
+        <li>Kombinert grense på 8 t/dag og 40 t/uke for arbeid som er del av læreplanen</li>
+        <li>Hvilke typer arbeid som er tillatt, særlig for under 15</li>
+        <li>Unntak og dispensasjoner (kultur, idrett, enkelte nattjobber, tid til 23:00)</li>
+        <li>Reisetid, delte vakter, overtid for voksne og lokale avtaler</li>
+        <li>Flere uker på rad (hvile mellom søndag og neste mandag)</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-## Notes
+<h2>📌 Forutsetninger</h2>
 
-- The app is designed to work from `file://`. `localStorage` support for file URLs varies by browser; if a browser blocks it, the planner still works for the current session.
-- The calendar is horizontally scrollable on narrow screens. Each hour is 60px tall.
-- The demo uses age 14: school Monday–Friday, work Monday, Tuesday, Thursday, and Saturday. It intentionally produces three issues: a Tuesday school/work overlap, a 13h weekly total over the 12h limit, and a 3h Tuesday shift over the 2h school-day limit.
-- This is guidance for planning. Check the current rules with [Arbeidstilsynet](https://www.arbeidstilsynet.no/arbeidstid-og-organisering/tilrettelegging/ungdom-i-arbeid/arbeidstid-for-personer-under-18-ar/) or a trusted adult before relying on it for a real job.
+<ul>
+  <li>Skole er mandag–fredag. Arbeid kan ligge på alle dager.</li>
+  <li>En vakt starter og slutter samme dag. Vakter over midnatt avvises med en feilmelding.</li>
+  <li>Spørsmålet om ungdomsskole stilles bare ved 15 og 16 år. Fra 17 gjelder reglene for 15–17, og fra 18 behandles du som voksen.</li>
+  <li>Klokkeslett skrives som <code>TT:MM</code>.</li>
+  <li>Arbeidstiden regnes ut fra det du har lagt inn her. Har du flere jobber, må du legge inn alle vaktene.</li>
+  <li>Timer over en grense vises likevel. Appen advarer, men blokkerer ikke.</li>
+  <li>Månedsanslaget er et estimat: ukesummen ganges med 52/12 (ca. 4,33 uker per måned), ikke en sum for en bestemt kalendermåned.</li>
+</ul>
+
+<h2>📁 Filer</h2>
+
+<table>
+  <tr><th>Fil</th><th>Innhold</th></tr>
+  <tr><td><code>index.html</code></td><td>Markup, ikoner og de fire visningene</td></tr>
+  <tr><td><code>styles.css</code></td><td>Layout, kalender, varselkort, lys/mørk modus, responsiv og utskrift</td></tr>
+  <tr><td><code>logic.js</code></td><td>Rene funksjoner for tid, overlapp, aldersregler, validering og Visma-parsing</td></tr>
+  <tr><td><code>app.js</code></td><td>Tilstand, <code>localStorage</code>, skjemaer, navigasjon, kalender og tegning</td></tr>
+  <tr><td><code>test.js</code></td><td>Node-tester for <code>logic.js</code></td></tr>
+  <tr><td><code>README.md</code></td><td>Denne filen</td></tr>
+</table>
+
+<p>
+  <code>logic.js</code> har ingen DOM-avhengighet og kjører både i nettleseren
+  (<code>window.ScheduleLogic</code>) og i Node (<code>require</code>).
+</p>
+
+<h2>🧪 Tester</h2>
+
+<pre><code>node test.js</code></pre>
+
+<p>
+  Testene dekker tidskonvertering og formatering, sammenslåing av intervaller, overlapp,
+  aldersgrupper, daglige og ukentlige grenser, nattarbeid, hvile, voksenregler, demouka og
+  Visma-import (rom, lærer, sammenslåing og utdatert timeplan).
+</p>
+
+<p>Syntakssjekk:</p>
+
+<pre><code>node --check logic.js
+node --check app.js</code></pre>
+
+<h2>📝 Merknader</h2>
+
+<ul>
+  <li>Appen er laget for å fungere fra <code>file://</code>. Støtten for <code>localStorage</code> på fil-adresser varierer. Blokkerer nettleseren lagring, fungerer planleggeren fortsatt i den åpne økten.</li>
+  <li>Hver time er 60 px høy i kalenderen.</li>
+  <li>
+    Demoen bruker alder 14: skole mandag–fredag og jobb mandag, tirsdag, torsdag og lørdag.
+    Den gir med vilje tre feil: kollisjon mellom skole og jobb på tirsdag, en ukesum på 13 t mot
+    grensen på 12 t, og en vakt på 3 t på tirsdag mot grensen på 2 t på skoledager.
+  </li>
+</ul>
+
+<hr>
+
+<p align="center">
+  <sub>
+    Dette er veiledning til planlegging. Sjekk gjeldende regler hos
+    <a href="https://www.arbeidstilsynet.no/arbeidstid-og-organisering/tilrettelegging/ungdom-i-arbeid/arbeidstid-for-personer-under-18-ar/">Arbeidstilsynet</a>
+    eller en voksen du stoler på før du bruker dem i en reell jobbsituasjon.
+  </sub>
+</p>
